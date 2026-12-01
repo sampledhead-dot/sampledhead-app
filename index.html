@@ -52,7 +52,17 @@ canvas{display:block;width:100%;height:0;flex:1 1 0;min-height:90px;touch-action
 .sl span{color:var(--mute)}
 .sl input{flex:1;min-width:0;accent-color:#cfd6e0}
 .sl b{flex:none;width:44px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,.8fr)) minmax(0,1.6fr) minmax(0,.9fr) minmax(0,1.2fr) minmax(0,.8fr);gap:5px;position:relative}
+.chip.ic{font-size:18px;padding:5px 0;line-height:1.1}
+select.chip{padding:7px 4px;min-width:0;font:600 12px Barlow,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:8px}select.chip.on{outline:2px solid var(--acc,#31d0ff)}
+.padmenu{position:absolute;right:0;top:calc(100% - 4px);z-index:20;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--panel,#1d1a17);border:1px solid #444;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);min-width:180px}
+.padmenu[hidden]{display:none}.padmenu button{text-align:left;padding:9px 12px}
+.rsrow{grid-column:1/-1;display:flex;gap:6px;align-items:center;min-width:0}
+.rsrow .rsbox{flex:1;flex-direction:row;gap:5px;margin:0;width:auto;min-width:0}
+.rsrow .rsbox>button{width:auto;flex:none;padding:6px 12px}
+.rsrow .rsbar{display:flex;flex:1;gap:5px;min-width:0}.rsrow .rsbar button{flex:1;padding:6px 0;min-width:0}
+.rsrow #rsrec,.rsrow #rsstop{flex:0 0 38px}.rsrow .tx{display:none}
+.rsrow .undo{margin:0;padding:0}
 @media (max-width:340px){.chips .chip{font-size:11px}}
 .chip{padding:8px 0;font-size:12px;white-space:nowrap;font-size:12px}
 .padzone{display:flex;flex-direction:row-reverse;flex-wrap:wrap;align-items:flex-start;gap:10px}
@@ -100,8 +110,10 @@ button:disabled{cursor:default}
 .lpedb{flex:1;overflow:auto;position:relative;touch-action:pan-x pan-y}
 .lpedin{display:flex;align-items:flex-start;width:max-content}
 .lpedl{position:sticky;left:0;z-index:2;background:var(--panel,#1d1a17);border-right:1px solid #333}
-.lpedl div{height:24px;line-height:24px;padding:0 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:110px;border-bottom:1px solid #2a2724;cursor:pointer}
+.lpedl div{height:var(--rh,24px);line-height:var(--rh,24px);padding:0 6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:var(--lw,110px);border-bottom:1px solid #2a2724;cursor:pointer;box-sizing:border-box}
+#lped.view #lpedcv{touch-action:pan-x pan-y}#lpedlock.on{background:#ff8a1f;color:#000}
 .lpedl div.hd{height:20px;line-height:20px;color:var(--mute,#999);cursor:default}
+@media (max-width:600px){#lped{--lw:84px}.lpedh{gap:4px;padding:6px}.lpedh button,.lpedh select{padding:6px 8px}}
 #lpedcv{display:block;touch-action:none}
 .lpedf{padding:6px 10px;font-size:12px;color:var(--mute,#aaa);border-top:1px solid #333}
 .lpednew{padding:20px;display:flex;flex-direction:column;gap:10px;max-width:420px}
@@ -675,19 +687,35 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
     <label class="sl"><span>Tono</span><input id="pitch" type="range" min="-36" max="36" step="1"><b id="pitchv"></b></label>
   </div>
   <div class="chips">
-    <button id="rev" class="chip">Reverse</button>
-    <button id="loop" class="chip" aria-label="Loop: repetir el sample">Loop</button>
-    <button id="gate" class="chip" aria-label="Modo de reproducción: One shot o Gate">One shot</button>
-    <button id="g1" class="chip" aria-label="Grupo 1: los pads de este grupo se cortan entre sí">Grupo 1</button>
-    <button id="g2" class="chip" aria-label="Grupo 2: los pads de este grupo se cortan entre sí">Grupo 2</button>
-    <button id="exp" class="chip" aria-label="Exportar la región como WAV mono">WAV</button>
-    <button id="clear" class="chip">Vaciar</button>
+    <button id="rev" class="chip ic" title="Reverse: al revés" aria-label="Reverse: el sample suena al revés">⇄</button>
+    <button id="loop" class="chip ic" title="Loop: repetir el sample" aria-label="Loop: repetir el sample">↻</button>
+    <button id="gate" class="chip ic" title="One shot: suena entero" aria-label="Modo de reproducción: One shot o Gate">1×</button>
+    <select id="grpsel" class="chip" aria-label="Grupo de corte: los pads del mismo grupo se cortan entre sí"><option value="0">Sin grupo</option><option value="1">Grupo 1</option><option value="2">Grupo 2</option></select>
     <button id="fx" class="chip" aria-label="Efectos del pad">FX</button>
-    <button id="lv" class="chip" aria-label="16 Levels: escala con el pad seleccionado">16 Levels</button>
-    <button id="s2g" class="chip" aria-label="Crear un banco de bajo o de teclas con las notas de los pads de este banco">→ Bajo / Teclas</button>
-    <button id="dup" class="chip">Duplicar</button>
+    <button id="lv" class="chip" aria-label="16 Levels: escala con el pad seleccionado">16 Lev.</button>
+    <button id="padmore" class="chip" aria-haspopup="menu" aria-expanded="false" aria-label="Más: WAV, Vaciar, Bajo y Teclas, Duplicar">⋯</button>
+    <span hidden><button id="g1">Grupo 1</button><button id="g2">Grupo 2</button></span>
+    <div class="padmenu" id="padmenu" role="menu" hidden>
+      <button id="exp" role="menuitem" aria-label="Exportar la región como WAV mono">⬇ WAV</button>
+      <button id="clear" role="menuitem">🗑 Vaciar pad</button>
+      <button id="s2g" role="menuitem" aria-label="Crear un banco de bajo o de teclas con las notas de los pads de este banco">→ Bajo / Teclas</button>
+      <button id="dup" role="menuitem">⧉ Duplicar</button>
+    </div>
+    <div class="rsrow">
+      <div class="rsbox">
+        <button id="rsmp" aria-label="Resample: elegir qué pads se graban y grabar el resultado en un pad">Resample</button>
+        <div class="rsbar" id="rsbar">
+          <button id="rsrec" aria-label="Empezar a grabar el resample" title="Rec" disabled><span class="ic">●</span><span class="tx"> Rec</span></button><button id="rsstop" aria-label="Parar la grabación o salir del resample" title="Stop" disabled><span class="ic">■</span><span class="tx"> Stop</span></button>
+          <button id="rsall" disabled>Todos</button><button id="rsnone" disabled>Ninguno</button>
+          <div class="rscount" id="rscount" role="status"></div>
+        </div>
+      </div>
+      <div class="undo">
+        <button id="undo" aria-label="Deshacer el último cambio" title="Deshacer (Ctrl+Z)" disabled>↶</button>
+        <button id="redo" aria-label="Rehacer el cambio deshecho" title="Rehacer (Ctrl+Mayús+Z)" disabled>↷</button>
+      </div>
+    </div>
   </div>
-
   <div class="lpbar" id="lpbar">
     <div class="lpinfo" id="lpinfo" role="status">Rec para empezar</div>
     <div class="lptempo">
@@ -731,18 +759,6 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
       <div class="tf" id="tfreq">Pad vacío</div>
       <button id="tune" disabled aria-label="Afinar: llevar el sonido del pad a la nota más cercana" title="Lleva el sonido a la nota más cercana">Afinar</button>
       <button id="tfopen" aria-label="Ampliar: abrir el afinador completo de guitarra y bajo" title="Afinador completo">⤢</button>
-      <div class="rsbox">
-        <button id="rsmp" aria-label="Resample: elegir qué pads se graban y grabar el resultado en un pad">Resample</button>
-        <div class="rsbar" id="rsbar">
-          <button id="rsrec" aria-label="Empezar a grabar el resample" title="Rec" disabled><span class="ic">●</span><span class="tx"> Rec</span></button><button id="rsstop" aria-label="Parar la grabación o salir del resample" title="Stop" disabled><span class="ic">■</span><span class="tx"> Stop</span></button>
-          <button id="rsall" disabled>Todos</button><button id="rsnone" disabled>Ninguno</button>
-          <div class="rscount" id="rscount" role="status"></div>
-        </div>
-      </div>
-      <div class="undo">
-        <button id="undo" aria-label="Deshacer el último cambio" title="Deshacer (Ctrl+Z)" disabled>↶</button>
-        <button id="redo" aria-label="Rehacer el cambio deshecho" title="Rehacer (Ctrl+Mayús+Z)" disabled>↷</button>
-      </div>
     </aside>
   </div>
 
@@ -978,10 +994,11 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
 <div id="lped" hidden role="dialog" aria-label="Editor de notas del Looper">
   <div class="lpedh">
     <b>Notas</b>
+    <button id="lpedlock" aria-pressed="false" title="Con el lápiz apagado puedes moverte y pellizcar sin cambiar notas">✏️ Editar</button>
     <div class="grp" id="lpedtr" role="group" aria-label="Pista"></div>
     <div class="grp" id="lpedkind" role="group" aria-label="Qué filas"><button data-k="p">Pads</button><button data-k="b">Bajo</button><button data-k="k">Teclas</button></div>
     <label>Rejilla <select id="lpedq"><option value="8">1/8</option><option value="16" selected>1/16</option><option value="32">1/32</option><option value="0">Libre</option></select></label>
-    <div class="grp"><button id="lpedzm" aria-label="Alejar">−</button><button id="lpedzp" aria-label="Acercar">+</button></div>
+    <div class="grp"><button id="lpedzm" aria-label="Alejar">−</button><button id="lpedzp" aria-label="Acercar">+</button><button id="lpedfit" aria-label="Ver el bucle entero">⤢ Entero</button></div>
     <div class="grp"><button id="lpedplay">▶</button><button id="lpedstop">■</button></div>
     <div class="grp"><button id="lpedundo" aria-label="Deshacer el último cambio">↶</button><button id="lpedquant">Cuantizar</button><button id="lpedclr">Vaciar pista</button></div>
     <span class="sp"></span><button id="lpedclose">Cerrar</button>
@@ -1121,7 +1138,8 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
 <p>Copia el pad seleccionado en los 16 pads del siguiente banco vacío, cada uno a una nota de la escala elegida. <b>16 Levels</b> → escala (desplegable) → <b>Crear</b>. Requiere un pad con sample y un banco vacío.</p>
 <p>Las escalas se agrupan en el desplegable y se comparten con Bajo y Teclas. Las de otras tradiciones son aproximaciones temperadas.</p>
 </details>
-<details><summary>16. Looper de 4 pistas</summary><p><b>✎ Notas</b> (editor de la pista): una rejilla por pista con los pads, el bajo o las teclas. Toca un hueco para poner una nota (arrastra para alargarla en bajo, teclas y pads en Gate), toca una nota para quitarla, arrástrala para moverla (también a otra fila) o arrastra su borde derecho para cambiar la duración. Rejilla 1/8, 1/16, 1/32 o libre; <b>Cuantizar</b> encaja la pista en la rejilla; ↶ deshace. Con el Looper vacío puedes crear un bucle de 1 a 8 compases y dibujarlo entero. <b>Cambiar el tempo</b> con algo grabado cambia la velocidad de la secuencia (los samples suenan igual); ÷2 y ×2 solo corrigen la lectura del tempo.</p><p><b>Tempo editable</b>: toca el número de BPM y escribe el tempo. Fijado a mano (en verde) manda sobre el detectado, también con el Looper vacío (el metrónomo va a ese tempo); ÷2 y ×2 lo cambian; <b>Auto</b> vuelve al detectado. Con algo grabado en el Looper, o con el tempo fijado, los generadores van al tempo del Looper (su BPM se cambia en el Looper) y lo que exportan al Looper encaja.</p>
+<details><summary>Controles del pad (26.12.4)</summary><p>Fila de botones: <b>⇄</b> Reverse, <b>↻</b> Loop, <b>1×</b>/<b>⊓</b> One shot o Gate, desplegable de <b>grupo</b> de corte, <b>FX</b>, <b>16 Lev.</b> y <b>⋯</b> (WAV, Vaciar pad, → Bajo / Teclas, Duplicar). Debajo, Resample y deshacer/rehacer; el afinador queda solo, abajo. <b>Gesto</b>: mantén un pad y desliza hacia arriba o abajo para cambiar su volumen, o a los lados para su tono (semitonos).</p></details>
+<details><summary>16. Looper de 4 pistas</summary><p><b>✎ Notas</b> (editor de la pista; en el móvil se abre en modo ver: desliza y pellizca para ampliar, y pulsa <b>✏️ Editar</b> para cambiar notas; <b>⤢ Entero</b> enseña el bucle entero): una rejilla por pista con los pads, el bajo o las teclas. Toca un hueco para poner una nota (arrastra para alargarla en bajo, teclas y pads en Gate), toca una nota para quitarla, arrástrala para moverla (también a otra fila) o arrastra su borde derecho para cambiar la duración. Rejilla 1/8, 1/16, 1/32 o libre; <b>Cuantizar</b> encaja la pista en la rejilla; ↶ deshace. Con el Looper vacío puedes crear un bucle de 1 a 8 compases y dibujarlo entero. <b>Cambiar el tempo</b> con algo grabado cambia la velocidad de la secuencia (los samples suenan igual); ÷2 y ×2 solo corrigen la lectura del tempo.</p><p><b>Tempo editable</b>: toca el número de BPM y escribe el tempo. Fijado a mano (en verde) manda sobre el detectado, también con el Looper vacío (el metrónomo va a ese tempo); ÷2 y ×2 lo cambian; <b>Auto</b> vuelve al detectado. Con algo grabado en el Looper, o con el tempo fijado, los generadores van al tempo del Looper (su BPM se cambia en el Looper) y lo que exportan al Looper encaja.</p>
 <p>Muestra los 16 pads del banco (A–D, Bajo o Teclas) y cinco botones: Rec, Play, Stop, Deshacer, Loop. Los pads suenan con sus ajustes del Sampler.</p>
 <ol><li><b>Rec</b> arma; el primer toque inicia la grabación.</li><li><b>Loop</b> fija la duración y pasa a overdub.</li><li>Cada vuelta con toques añade una capa.</li></ol>
 <table><thead><tr><th>Botón</th><th>Función</th></tr></thead><tbody><tr><td>Rec</td><td>Arma; con bucle, activa o desactiva el overdub.</td></tr><tr><td>Play</td><td>Reproduce desde el principio sin overdub.</td></tr><tr><td>Stop</td><td>Detiene el bucle.</td></tr><tr><td>Deshacer</td><td>Quita la última capa de la pista seleccionada.</td></tr><tr><td>Loop</td><td>Cierra la primera grabación; después, reinicia.</td></tr></tbody></table>
@@ -2036,14 +2054,28 @@ const nextEmpty=from=>{   // primero el mismo banco, luego los demás
 };
 
 /* ---------- pads ---------- */
+/* 26.12.4: mantener un pad y deslizar: arriba/abajo cambia su volumen; a los lados, su tono (semitonos) */
+let padG=null;
+function padGMove(e){
+  const G=padG;if(!G||G.id!==e.pointerId)return;
+  const dx=e.clientX-G.x0,dy=e.clientY-G.y0;
+  if(!G.ax){if(Math.max(Math.abs(dx),Math.abs(dy))<14)return;G.ax=Math.abs(dy)>=Math.abs(dx)?'v':'p'}
+  const p=pads[G.i];
+  if(G.ax==='v'){p.vol=Math.max(0,Math.min(1.5,Math.round((G.v0-(dy+(dy<0?14:-14))/220)*100)/100));status('Pad '+pl(G.i)+' · volumen '+Math.round(p.vol*100)+'%')}
+  else{const np=Math.max(-36,Math.min(36,G.p0+Math.round((dx+(dx<0?14:-14))/22)));if(np!==p.pitch){p.pitch=np;p.cache=null}status('Pad '+pl(G.i)+' · tono '+(p.pitch>0?'+':'')+p.pitch+' st')}
+  if(G.i===sel){$('#vol').value=p.vol;$('#pitch').value=p.pitch;sync()}
+}
+function padGEnd(e){if(padG&&(!e||padG.id===e.pointerId)){if(padG.ax)labels(padG.i);padG=null}}
 const grid=$('#grid');
 for(let k=0;k<16;k++){
   const b=document.createElement('button');b.className='pad';
   b.style.order=(3-(k>>2))*4+(k&3);   // pad 1 abajo a la izquierda, pad 13 arriba a la izquierda
   b.style.setProperty('--c',col(k));b.style.setProperty('--f',`hsl(${hue(k)},40%,30%)`);
   b.innerHTML=`<span class="k">${k+1}</span><span class="kb">${KEYS[k]}</span><span class="n"></span>`;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();hit(bank*16+k)});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>release(bank*16+k)));
+  b.addEventListener('pointerdown',e=>{e.preventDefault();const i=bank*16+k;hit(i);
+    if(pads[i].buf){try{b.setPointerCapture(e.pointerId)}catch{}const p=pads[i];padG={id:e.pointerId,i,x0:e.clientX,y0:e.clientY,v0:p.vol,p0:p.pitch,ax:null}}});
+  b.addEventListener('pointermove',e=>padGMove(e));
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,e=>{if(padG&&padG.id===e.pointerId&&ev==='pointerleave')return;padGEnd(e);release(bank*16+k)}));
   b.addEventListener('dragover',e=>e.preventDefault());
   b.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){select(bank*16+k);load(f)}});
   grid.appendChild(b);
@@ -2648,13 +2680,18 @@ $('#vol').oninput=e=>{pads[sel].vol=+e.target.value;sync()};
 $('#pitch').oninput=e=>{pads[sel].pitch=+e.target.value;pads[sel].cache=null;sync()};
 $('#rev').onclick=()=>{const p=pads[sel];p.rev=!p.rev;p.cache=null;$('#rev').classList.toggle('on',p.rev)};
 $('#loop').onclick=()=>{const p=pads[sel];p.loop=!p.loop;$('#loop').classList.toggle('on',p.loop)};
-function grpUI(p){$('#g1').classList.toggle('on',p.grp===1);$('#g2').classList.toggle('on',p.grp===2)}
+function grpUI(p){$('#g1').classList.toggle('on',p.grp===1);$('#g2').classList.toggle('on',p.grp===2);$('#grpsel').value=String(p.grp||0);$('#grpsel').classList.toggle('on',!!p.grp)}
 const grpSet=g=>{
   const p=pads[sel];p.grp=p.grp===g?0:g;grpUI(p);labels(sel);
   status(p.grp?'Pad '+pl(sel)+' en el grupo '+p.grp+': corta a los demás pads del grupo '+p.grp:'Pad '+pl(sel)+' sin grupo');
 };
 $('#g1').onclick=()=>grpSet(1);$('#g2').onclick=()=>grpSet(2);
-function gateUI(p){$('#gate').textContent=p.gate?'Gate':'One shot';$('#gate').classList.toggle('on',p.gate)}
+$('#grpsel').onchange=e=>{const g=+e.target.value,p=pads[sel];if(g)grpSet(g);else if(p.grp)grpSet(p.grp)};
+/* 26.12.4: menú ⋯ del pad (WAV, Vaciar, Bajo/Teclas, Duplicar) */
+$('#padmore').onclick=e=>{e.stopPropagation();const m=$('#padmenu'),on=m.hidden;m.hidden=!on;$('#padmore').setAttribute('aria-expanded',String(on))};
+$('#padmenu').addEventListener('click',()=>{$('#padmenu').hidden=true;$('#padmore').setAttribute('aria-expanded','false')});
+document.addEventListener('pointerdown',e=>{const m=$('#padmenu');if(!m.hidden&&!m.contains(e.target)&&e.target!==$('#padmore')){m.hidden=true;$('#padmore').setAttribute('aria-expanded','false')}});
+function gateUI(p){const g=$('#gate');g.textContent=p.gate?'⊓':'1×';g.title=p.gate?'Gate: suena mientras mantienes el pad':'One shot: suena entero';g.classList.toggle('on',p.gate)}
 $('#gate').onclick=()=>{const p=pads[sel];p.gate=!p.gate;gateUI(p);status(p.gate?'Gate: suena mientras mantienes el pad':'One shot: suena entero al tocar')};
 const menu=on=>{$('#sheet').hidden=!on;$('#veil').hidden=!on;if(on)pwaInfo()};
 $('#menubtn').onclick=()=>menu(true);
@@ -3523,7 +3560,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.3';
+const APP_VERSION='26.12.4';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -4618,7 +4655,7 @@ function lpUndo(){
   lpTempoUpdate();lpUI();status('Última capa de la pista '+(lp.trk+1)+' eliminada · '+lpLayers()+(lpLayers()===1?' capa':' capas'));
 }
 /* ---------- 26.12.3: editor de notas del Looper (secuenciador por pista) ---------- */
-const LPE={open:false,trk:0,kind:'p',cw:22,rh:24,top:20,undo:[],drag:null,raf:0};
+const LPE={open:false,trk:0,kind:'p',cw:22,rh:24,top:20,undo:[],drag:null,raf:0,edit:!matchMedia('(pointer:coarse)').matches};   // 26.12.4: en el móvil se abre sin lápiz
 function lpeBpm(){return lpBpm()||(lp.len?240/lp.len:120)}          // sin tempo: el bucle es un compás
 function lpeStep(){const q=+$('#lpedq').value||16;return 60/lpeBpm()*4/q}
 function lpeSnapT(t){const q=+$('#lpedq').value;if(!q)return Math.max(0,t);const st=lpeStep();return Math.round(t/st)*st}
@@ -4644,7 +4681,7 @@ function lpeSave(){LPE.undo.push(JSON.stringify(lp.ev));if(LPE.undo.length>60)LP
 function lpeChanged(){lp.ev.sort((a,b)=>a.t-b.t||(a.k==='r')-(b.k==='r'));lpUI();lpeDraw()}
 function lpeAudition(i){
   ctx.resume();const t=ctx.currentTime;
-  if(i>=80){kOn(i-80,t,.8);kOff(i-80,t+.4)}else if(i>=64){bOn(i-64,t);bOff(i-64,t+.35)}else if(pads[i].buf)play(i,t);
+  if(i>=80){kOn(i-80,t,.8);kOff(i-80,t+.4)}else if(i>=64){bOn(i-64,t);bOff(i-64,t+.35)}else if(pads[i].buf){play(i,t);if(pads[i].loop||pads[i].gate)setTimeout(()=>{try{stop(i,true)}catch{}},500)}   // 26.12.4: un pad en Loop ya no se queda sonando
 }
 function lpeOpen(on){
   LPE.open=on;$('#lped').hidden=!on;cancelAnimationFrame(LPE.raf);
@@ -4653,7 +4690,8 @@ function lpeOpen(on){
   const ev=lp.ev.filter(e=>e.trk===LPE.trk);
   LPE.kind=ev.some(e=>e.i<64)||!ev.length?'p':ev.some(e=>e.i>=64&&e.i<80)?'b':'k';
   LPE.undo=[];$('#lpedundo').disabled=true;
-  if(lp.len){const steps=Math.max(1,Math.round(lp.len/(60/lpeBpm()/4)));LPE.cw=Math.max(14,Math.min(60,(innerWidth-140)/steps))}
+  if(lp.len)lpeFit(false);
+  if(LPE.lockUI)LPE.lockUI();
   lpeUI();
 }
 function lpeUI(){
@@ -4664,11 +4702,16 @@ function lpeUI(){
   if(empty){$('#lpednt').value=lp.fix||met.bpm||120;return}
   lpeDraw();lpeTick();
 }
+function lpeFit(rows){   // 26.12.4: el bucle entero a lo ancho (y, si se pide, todas las filas a lo alto)
+  if(!lp.len)return;const steps=Math.max(1,Math.round(lp.len/(60/lpeBpm()/4))),b=$('#lpedb'),lw=$('#lpedl').offsetWidth||(innerWidth<600?84:110);
+  const W=(b.clientWidth||innerWidth)-lw-4;LPE.cw=Math.max(4,Math.min(60,W/steps));
+  if(rows){const n=Math.max(1,lpeRows().length),H=(b.clientHeight||innerHeight*.6)-LPE.top-4;LPE.rh=Math.max(14,Math.min(40,H/n))}
+}
 function lpeDraw(){
   if(!LPE.open||!lp.len)return;
   const rows=lpeRows(),st=60/lpeBpm()/4,steps=Math.max(1,Math.round(lp.len/st)),W=Math.max(steps*LPE.cw,200),H=LPE.top+rows.length*LPE.rh;
   LPE.rows=rows;LPE.W=W;LPE.H=H;LPE.pxs=W/lp.len;
-  const L=$('#lpedl');L.replaceChildren();const hd=document.createElement('div');hd.className='hd';hd.textContent=Math.round(lpeBpm()*10)/10+' BPM';L.append(hd);
+  const L=$('#lpedl');L.replaceChildren();$('#lped').style.setProperty('--rh',LPE.rh+'px');const hd=document.createElement('div');hd.className='hd';hd.textContent=Math.round(lpeBpm()*10)/10+' BPM';L.append(hd);
   rows.forEach(r=>{const d=document.createElement('div');d.textContent=r.name;d.title=r.name+' · tocar para oír';d.onclick=()=>lpeAudition(r.i);L.append(d)});
   if(!rows.length){const d=document.createElement('div');d.textContent='Sin pads con sonido';L.append(d)}
   const cv=$('#lpedcv'),dpr=Math.min(2,window.devicePixelRatio||1);
@@ -4706,8 +4749,8 @@ function lpeHit(x,y){
 (function(){
   const cv=$('#lpedcv');
   cv.addEventListener('pointerdown',e=>{
-    if(!lp.len)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=lpeHit(x,y);if(!h)return;
-    e.preventDefault();cv.setPointerCapture(e.pointerId);lpeSave();
+    if(!lp.len||!LPE.edit||LPE.pinch)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=lpeHit(x,y);if(!h)return;
+    e.preventDefault();cv.setPointerCapture(e.pointerId);lpeSave();LPE.downs=(LPE.downs||0)+1;
     if(h.n){LPE.drag={mode:h.edge?'len':'move',n:h.n,x0:x,y0:y,t0:h.n.h.t,r0:h.n.r?h.n.r.t:null,i0:h.n.h.i,moved:false}}
     else{
       const t=lpeSnapT(h.t)%lp.len,hEv={t,k:'h',i:h.i,layer:0,sess:0,pass:-1,trk:LPE.trk};if(h.i>=80)hEv.v=.8;
@@ -4732,11 +4775,29 @@ function lpeHit(x,y){
     }
     lpeChanged();
   });
-  const up=e=>{const D=LPE.drag;LPE.drag=null;if(!D)return;
+  const up=e=>{if(e.pointerType!=='touch')LPE.downs=0;const D=LPE.drag;LPE.drag=null;if(!D)return;
     if(!D.moved&&!D.fresh){lp.ev=lp.ev.filter(x=>x!==D.n.h&&x!==D.n.r);status('Nota quitada')}
     lpeChanged()};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   $('#lpedit').onclick=()=>lpeOpen(true);
+  const lockUI=()=>{$('#lpedlock').classList.toggle('on',LPE.edit);$('#lpedlock').setAttribute('aria-pressed',String(LPE.edit));$('#lped').classList.toggle('view',!LPE.edit);
+    $('#lpedf').textContent=LPE.edit?'Lápiz: toca un hueco para poner una nota (arrastra para alargarla en bajo y teclas), toca una nota para quitarla, arrástrala para moverla o arrastra su borde derecho para la duración.':'Solo ver: desliza para moverte y pellizca para ampliar. Pulsa ✏️ Editar para cambiar notas. Toca el nombre de una fila para oírla.'};
+  LPE.lockUI=lockUI;lockUI();
+  $('#lpedlock').onclick=()=>{LPE.edit=!LPE.edit;lockUI()};
+  $('#lpedfit').onclick=()=>{lpeFit(true);lpeDraw()};
+  // pellizcar: horizontal = ancho de los pasos; vertical = alto de las filas
+  const box=$('#lpedb');let P=null;
+  const span=t=>({x:Math.abs(t[0].clientX-t[1].clientX),y:Math.abs(t[0].clientY-t[1].clientY),cx:(t[0].clientX+t[1].clientX)/2,cy:(t[0].clientY+t[1].clientY)/2});
+  box.addEventListener('touchstart',e=>{if(e.touches.length===2){const s0=span(e.touches);P={s0,cw:LPE.cw,rh:LPE.rh,sl:box.scrollLeft,st:box.scrollTop};LPE.pinch=true;
+    LPE.drag=null;if(LPE.downs){let u=null;for(let k=0;k<LPE.downs;k++){const x=LPE.undo.pop();if(x)u=x}if(u){lp.ev=JSON.parse(u);lpeChanged()}LPE.downs=0;$('#lpedundo').disabled=!LPE.undo.length}   // los dedos del pellizco no ponen notas
+    e.preventDefault()}},{passive:false});
+  box.addEventListener('touchmove',e=>{if(!P||e.touches.length!==2)return;e.preventDefault();const s1=span(e.touches),r=box.getBoundingClientRect(),lw=$('#lpedl').offsetWidth;
+    const fx=s1.x>40&&P.s0.x>40?s1.x/P.s0.x:1,fy=s1.y>40&&P.s0.y>40?s1.y/P.s0.y:1;
+    const cw=Math.max(4,Math.min(90,P.cw*fx)),rh=Math.max(14,Math.min(56,P.rh*fy));
+    const ax=(P.sl+P.s0.cx-r.left-lw)/P.cw,ay=(P.st+P.s0.cy-r.top-LPE.top)/P.rh;   // el punto bajo los dedos se queda donde está
+    LPE.cw=cw;LPE.rh=rh;lpeDraw();box.scrollLeft=ax*cw-(s1.cx-r.left-lw);box.scrollTop=ay*rh+LPE.top-(s1.cy-r.top)},{passive:false});
+  const pend=e=>{if(!e.touches.length)LPE.downs=0;if(P&&e.touches.length<2){P=null;setTimeout(()=>{LPE.pinch=false},50)}};
+  box.addEventListener('touchend',pend);box.addEventListener('touchcancel',pend);
   $('#lpedclose').onclick=()=>lpeOpen(false);
   [...$('#lpedkind').children].forEach(b=>b.onclick=()=>{LPE.kind=b.dataset.k;lpeUI()});
   $('#lpedq').onchange=()=>lpeDraw();
@@ -4751,7 +4812,7 @@ function lpeHit(x,y){
   $('#lpednewgo').onclick=()=>{
     const nb=+$('#lpednb').value||2,bpm=Math.max(40,Math.min(240,+$('#lpednt').value||120));
     lpClear();lp.fix=Math.round(bpm*10)/10;lp.len=nb*4*60/lp.fix;lp.tempo={bpm:lp.fix,beats:nb*4,conf:1,mean:1,n:0};lp.oct=1;lp.st='stopped';lp.ev=[];
-    lpUI();lpTempoChanged();lpeUI();status('Bucle vacío de '+nb+(nb===1?' compás':' compases')+' a '+lp.fix+' BPM: dibuja las notas');
+    lpUI();lpTempoChanged();lpeUI();lpeFit(false);lpeDraw();status('Bucle vacío de '+nb+(nb===1?' compás':' compases')+' a '+lp.fix+' BPM: dibuja las notas');
   };
   addEventListener('keydown',e=>{if(LPE.open&&e.key==='Escape')lpeOpen(false)});
 })();
