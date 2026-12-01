@@ -91,7 +91,20 @@ button:disabled{cursor:default}
 .lptempo button{padding:4px 10px;font-size:13px;min-width:0}
 .lpexp{display:none;gap:8px}
 .lpexp button{padding:10px 0}
-.lptracks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1.5fr);gap:5px}
+.lptracks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,1.5fr);gap:5px}
+#lped{position:fixed;inset:0;z-index:60;background:var(--bg,#14110f);display:flex;flex-direction:column;color:var(--ink,#f3efe9)}
+#lped[hidden]{display:none}
+.lpedh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid #333;background:var(--panel,#1d1a17)}
+.lpedh b{font:700 18px 'Barlow Condensed',sans-serif;margin-right:4px}.lpedh .grp{display:flex;gap:4px}.lpedh button,.lpedh select{padding:7px 10px;font-size:13px}
+.lpedh button.on{background:var(--tc,#31d0ff);color:#000}.lpedh .sp{flex:1}
+.lpedb{flex:1;overflow:auto;position:relative;touch-action:pan-x pan-y}
+.lpedin{display:flex;align-items:flex-start;width:max-content}
+.lpedl{position:sticky;left:0;z-index:2;background:var(--panel,#1d1a17);border-right:1px solid #333}
+.lpedl div{height:24px;line-height:24px;padding:0 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:110px;border-bottom:1px solid #2a2724;cursor:pointer}
+.lpedl div.hd{height:20px;line-height:20px;color:var(--mute,#999);cursor:default}
+#lpedcv{display:block;touch-action:none}
+.lpedf{padding:6px 10px;font-size:12px;color:var(--mute,#aaa);border-top:1px solid #333}
+.lpednew{padding:20px;display:flex;flex-direction:column;gap:10px;max-width:420px}
 .lptracks button{padding:9px 0;font-size:13px;font-weight:700;min-width:0;position:relative}
 .lptracks button[data-t]::after{content:'';position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:transparent}
 .lptracks button[data-t].has::after{background:var(--tc)}
@@ -684,7 +697,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
     <div class="lpprog" aria-hidden="true"><i id="lpprog"></i></div>
     <div class="lptracks" id="lptracks" role="group" aria-label="Pistas del looper">
       <button data-t="0" aria-label="Pista 1">1</button><button data-t="1" aria-label="Pista 2">2</button><button data-t="2" aria-label="Pista 3">3</button><button data-t="3" aria-label="Pista 4">4</button>
-      <button id="lpmute" aria-label="Mute pad: con el modo activo, pulsar un pad lo silencia o lo reactiva">Mute pad</button><button id="lpclr" aria-label="Borrar la pista seleccionada">Borrar</button>
+      <button id="lpmute" aria-label="Mute pad: con el modo activo, pulsar un pad lo silencia o lo reactiva">Mute pad</button><button id="lpclr" aria-label="Borrar la pista seleccionada">Borrar</button><button id="lpedit" aria-label="Editor de notas de la pista: corregir o dibujar a mano">✎ Notas</button>
     </div>
     <div class="lpmix" id="lpmix">
       <button id="lpsolo" aria-label="Solo: oír solo la pista seleccionada">Solo</button>
@@ -962,6 +975,27 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
   <button id="fxall">Aplicar a todos los pads</button>
   <button id="fxclose">Cerrar</button>
 </div>
+<div id="lped" hidden role="dialog" aria-label="Editor de notas del Looper">
+  <div class="lpedh">
+    <b>Notas</b>
+    <div class="grp" id="lpedtr" role="group" aria-label="Pista"></div>
+    <div class="grp" id="lpedkind" role="group" aria-label="Qué filas"><button data-k="p">Pads</button><button data-k="b">Bajo</button><button data-k="k">Teclas</button></div>
+    <label>Rejilla <select id="lpedq"><option value="8">1/8</option><option value="16" selected>1/16</option><option value="32">1/32</option><option value="0">Libre</option></select></label>
+    <div class="grp"><button id="lpedzm" aria-label="Alejar">−</button><button id="lpedzp" aria-label="Acercar">+</button></div>
+    <div class="grp"><button id="lpedplay">▶</button><button id="lpedstop">■</button></div>
+    <div class="grp"><button id="lpedundo" aria-label="Deshacer el último cambio">↶</button><button id="lpedquant">Cuantizar</button><button id="lpedclr">Vaciar pista</button></div>
+    <span class="sp"></span><button id="lpedclose">Cerrar</button>
+  </div>
+  <div class="lpedb" id="lpedb"><div class="lpedin"><div class="lpedl" id="lpedl"></div><canvas id="lpedcv" aria-label="Rejilla de notas: toca para poner o quitar una nota, arrastra para moverla o alargarla"></canvas></div></div>
+  <div class="lpednew" id="lpednew" hidden>
+    <b>El Looper está vacío</b>
+    <div class="note">Crea un bucle vacío y dibuja las notas.</div>
+    <label>Compases <select id="lpednb"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
+    <label>Tempo <input id="lpednt" type="number" min="40" max="240" step="0.1" style="width:80px"> BPM</label>
+    <button id="lpednewgo">Crear bucle</button>
+  </div>
+  <div class="lpedf" id="lpedf">Toca un hueco: nota nueva (arrastra para alargarla en bajo y teclas). Toca una nota: se quita. Arrastra una nota: se mueve. Arrastra su borde derecho: cambia la duración. Toca el nombre de una fila: suena.</div>
+</div>
 <div class="sheet" id="s2gsheet" hidden role="dialog" aria-label="Crear bajo o teclas desde el banco del sampler">
   <b>Bajo / Teclas desde el banco del sampler</b>
   <div class="note">El afinador lee la nota de cada pad. Cada pad del bajo o de las teclas toca la nota de su mismo pad del sampler (pad 1 → pad 1…). Los pads sin nota clara o sin marcar tocan la nota de la escala.</div>
@@ -1087,7 +1121,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
 <p>Copia el pad seleccionado en los 16 pads del siguiente banco vacío, cada uno a una nota de la escala elegida. <b>16 Levels</b> → escala (desplegable) → <b>Crear</b>. Requiere un pad con sample y un banco vacío.</p>
 <p>Las escalas se agrupan en el desplegable y se comparten con Bajo y Teclas. Las de otras tradiciones son aproximaciones temperadas.</p>
 </details>
-<details><summary>16. Looper de 4 pistas</summary><p><b>Tempo editable</b>: toca el número de BPM y escribe el tempo. Fijado a mano (en verde) manda sobre el detectado, también con el Looper vacío (el metrónomo va a ese tempo); ÷2 y ×2 lo cambian; <b>Auto</b> vuelve al detectado. Con algo grabado en el Looper, o con el tempo fijado, los generadores van al tempo del Looper (su BPM se cambia en el Looper) y lo que exportan al Looper encaja.</p>
+<details><summary>16. Looper de 4 pistas</summary><p><b>✎ Notas</b> (editor de la pista): una rejilla por pista con los pads, el bajo o las teclas. Toca un hueco para poner una nota (arrastra para alargarla en bajo, teclas y pads en Gate), toca una nota para quitarla, arrástrala para moverla (también a otra fila) o arrastra su borde derecho para cambiar la duración. Rejilla 1/8, 1/16, 1/32 o libre; <b>Cuantizar</b> encaja la pista en la rejilla; ↶ deshace. Con el Looper vacío puedes crear un bucle de 1 a 8 compases y dibujarlo entero. <b>Cambiar el tempo</b> con algo grabado cambia la velocidad de la secuencia (los samples suenan igual); ÷2 y ×2 solo corrigen la lectura del tempo.</p><p><b>Tempo editable</b>: toca el número de BPM y escribe el tempo. Fijado a mano (en verde) manda sobre el detectado, también con el Looper vacío (el metrónomo va a ese tempo); ÷2 y ×2 lo cambian; <b>Auto</b> vuelve al detectado. Con algo grabado en el Looper, o con el tempo fijado, los generadores van al tempo del Looper (su BPM se cambia en el Looper) y lo que exportan al Looper encaja.</p>
 <p>Muestra los 16 pads del banco (A–D, Bajo o Teclas) y cinco botones: Rec, Play, Stop, Deshacer, Loop. Los pads suenan con sus ajustes del Sampler.</p>
 <ol><li><b>Rec</b> arma; el primer toque inicia la grabación.</li><li><b>Loop</b> fija la duración y pasa a overdub.</li><li>Cada vuelta con toques añade una capa.</li></ol>
 <table><thead><tr><th>Botón</th><th>Función</th></tr></thead><tbody><tr><td>Rec</td><td>Arma; con bucle, activa o desactiva el overdub.</td></tr><tr><td>Play</td><td>Reproduce desde el principio sin overdub.</td></tr><tr><td>Stop</td><td>Detiene el bucle.</td></tr><tr><td>Deshacer</td><td>Quita la última capa de la pista seleccionada.</td></tr><tr><td>Loop</td><td>Cierra la primera grabación; después, reinicia.</td></tr></tbody></table>
@@ -3489,7 +3523,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.2';
+const APP_VERSION='26.12.3';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -4495,14 +4529,16 @@ function lpRecord(k,i){
   else return;
   if(i>=80)e.v=kLastVel;
   lp.ev.push(e);if(i<64){lpTouched.add(i);lpPadLayer[i]=e.layer}
+  if(LPE.open&&lp.len)lpeDraw();
 }
 function lpFire(e,a){
   LPV=lp.vol[e.trk]==null?1:lp.vol[e.trk];
   try{lpFire2(e,a)}finally{LPV=1}
 }
+const lpVoices=new Set();   // 26.12.3: notas de bajo/teclas que ha encendido el Looper (al dar la vuelta se apagan solo esas, no las que tocas)
 function lpFire2(e,a){
-  if(e.i>=80){if(e.k==='h')kOn(e.i-80,a,e.v);else kOff(e.i-80,a);return}
-  if(e.i>=64){if(e.k==='h'){const v=BP.vol;BP.vol=v*LPV;try{bOn(e.i-64,a)}finally{BP.vol=v}}else bOff(e.i-64,a);return}
+  if(e.i>=80){if(e.k==='h'){kOn(e.i-80,a,e.v);lpVoices.add(e.i)}else{kOff(e.i-80,a);lpVoices.delete(e.i)}return}
+  if(e.i>=64){if(e.k==='h'){const v=BP.vol;BP.vol=v*LPV;try{bOn(e.i-64,a)}finally{BP.vol=v}lpVoices.add(e.i)}else{bOff(e.i-64,a);lpVoices.delete(e.i)}return}
   if(padMuted.has(e.i))return;
   const p=pads[e.i];lpTouched.add(e.i);lpPadLayer[e.i]=e.layer;
   if(e.k==='h'){if(p.loop&&!p.gate&&p.src)stop(e.i,true,a);else play(e.i,a)}   // misma lógica que al tocar el pad
@@ -4522,14 +4558,16 @@ function lpTick(){
   const c0=Math.max(0,Math.floor((lp.sched-lp.start)/lp.len));
   for(let c=c0;lp.start+c*lp.len<hz;c++){
     const cs=lp.start+c*lp.len;
-    if(cs>=lp.sched&&cs<hz&&bassP)bassP.releaseAll(Math.max(cs,now));
-    if(cs>=lp.sched&&cs<hz&&keysP)keysP.releaseAll(Math.max(cs,now));
+    if(cs>=lp.sched&&cs<hz&&cs>lp.start+1e-6){   // 26.12.3: al dar la vuelta solo se apagan las notas del Looper que se quedaron colgadas; lo que tocas en directo sigue
+      const at=Math.max(cs,now);
+      for(const i of [...lpVoices]){if(i>=80){if(!kHeldK.has(i-80))kOff(i-80,at)}else if(!bHeldK.has(i-64))bOff(i-64,at);lpVoices.delete(i)}
+    }
     if(cs>=lp.sched&&cs<hz)lpTouched.forEach(i=>{if(pads[i].loop&&pads[i].src)stop(i,true,Math.max(cs,now))});   // los pads en bucle se cortan al empezar cada pasada
     for(const e of lp.ev){
       if(!lpAud(e.trk))continue;                          // pista silenciada (o fuera del solo)
       if(e.sess===lp.sess&&e.pass===c)continue;           // lo grabado en esta pasada ya sonó en directo
       const a=cs+e.t;
-      if(a>=lp.sched&&a<hz&&a>=now-.15)lpFire(e,Math.max(a,now));   // un golpe que llegó tarde (hilo bloqueado) suena igual, algo retrasado, en vez de perderse
+      if(a>=lp.sched&&a<hz&&a>=now-.5)lpFire(e,Math.max(a,now));   // 26.12.3: margen de 0,5 s (antes 0,15: con el hilo ocupado se perdían golpes)   // un golpe que llegó tarde (hilo bloqueado) suena igual, algo retrasado, en vez de perderse
     }
   }
   lp.sched=hz;
@@ -4544,8 +4582,8 @@ function lpLoopTimer(on){
   const step=()=>{lpTick();lpUI(true);const h=setTimeout(step,LP_TICK);lpTimer=h;if(h&&h.unref)h.unref()};
   step();
 }
-function lpPlay(over){
-  lpSilence();
+function lpPlay(over,keep){
+  if(!keep)lpSilence();   // 26.12.3: al cerrar el primer bucle no se corta lo que suena (se atrancaba al volver a empezar)
   lp.sess++;lp.start=ctx.currentTime;lp.sched=lp.start;lp.over=!!over;lp.st='playing';
   lpLoopTimer(true);lpUI();
 }
@@ -4553,7 +4591,11 @@ function lpClose(thenPlay){      // cierra la primera pasada: fija la duración 
   const now=ctx.currentTime;
   if(!lp.ev.length||now-lp.t0<.1){lpClear();status('Bucle demasiado corto');return false}
   lp.len=now-lp.t0;lp.oct=1;lpTempoUpdate();
-  if(thenPlay)lpPlay(true);
+  if(lp.fix){   // 26.12.3: con tempo fijado, el bucle se ajusta al tiempo más cercano de ese tempo
+    const bt=60/lp.fix,n=Math.max(1,Math.round(lp.len/bt)),L=n*bt;
+    if(Math.abs(L-lp.len)<bt*.5){lp.len=L;lp.ev=lp.ev.filter(e=>e.t<L+1e-6||e.k==='r').map(e=>e.t>=L?{...e,t:L-1e-4}:e)}
+  }
+  if(thenPlay)lpPlay(true,true);
   else{lp.st='stopped';lp.over=false;lpUI()}
   return true;
 }
@@ -4575,6 +4617,145 @@ function lpUndo(){
   if(!lp.ev.length){lpClear();status('Looper vacío');return}
   lpTempoUpdate();lpUI();status('Última capa de la pista '+(lp.trk+1)+' eliminada · '+lpLayers()+(lpLayers()===1?' capa':' capas'));
 }
+/* ---------- 26.12.3: editor de notas del Looper (secuenciador por pista) ---------- */
+const LPE={open:false,trk:0,kind:'p',cw:22,rh:24,top:20,undo:[],drag:null,raf:0};
+function lpeBpm(){return lpBpm()||(lp.len?240/lp.len:120)}          // sin tempo: el bucle es un compás
+function lpeStep(){const q=+$('#lpedq').value||16;return 60/lpeBpm()*4/q}
+function lpeSnapT(t){const q=+$('#lpedq').value;if(!q)return Math.max(0,t);const st=lpeStep();return Math.round(t/st)*st}
+function lpeRows(){
+  if(LPE.kind==='b')return Array.from({length:16},(_,k)=>15-k).map(k=>({i:64+k,name:'Bajo '+(k+1)+' · '+noteName(bMidi(k))}));
+  if(LPE.kind==='k')return Array.from({length:16},(_,k)=>15-k).map(k=>({i:80+k,name:'Teclas '+(k+1)+' · '+kName(k)}));
+  const used=new Set(lp.ev.filter(e=>e.trk===LPE.trk&&e.i<64).map(e=>e.i)),out=[];
+  for(let i=0;i<64;i++)if(pads[i].buf||used.has(i))out.push({i,name:'ABCD'[i>>4]+((i&15)+1)+' · '+(pads[i].name||(pads[i].buf?'sample':'vacío'))});
+  return out;
+}
+const lpeSus=i=>i>=64||(pads[i]&&pads[i].gate);     // filas con duración (bajo, teclas, pads en Gate)
+function lpeNotes(){   // une cada golpe con su suelta (la siguiente del mismo pad, aunque dé la vuelta al bucle)
+  const L=lp.len,ev=lp.ev.filter(e=>e.trk===LPE.trk),hs=ev.filter(e=>e.k==='h').sort((a,b)=>a.t-b.t),used=new Set(),out=[];
+  for(const h of hs){
+    let best=null,bd=1e9;
+    for(const r of ev)if(r.k==='r'&&r.i===h.i&&!used.has(r)){const d=((r.t-h.t)%L+L)%L;if(d>1e-6&&d<bd){bd=d;best=r}}
+    if(best&&lpeSus(h.i))used.add(best);else best=null;
+    out.push({h,r:best,dur:best?bd:lpeStep()});
+  }
+  return out;
+}
+function lpeSave(){LPE.undo.push(JSON.stringify(lp.ev));if(LPE.undo.length>60)LPE.undo.shift();$('#lpedundo').disabled=false}
+function lpeChanged(){lp.ev.sort((a,b)=>a.t-b.t||(a.k==='r')-(b.k==='r'));lpUI();lpeDraw()}
+function lpeAudition(i){
+  ctx.resume();const t=ctx.currentTime;
+  if(i>=80){kOn(i-80,t,.8);kOff(i-80,t+.4)}else if(i>=64){bOn(i-64,t);bOff(i-64,t+.35)}else if(pads[i].buf)play(i,t);
+}
+function lpeOpen(on){
+  LPE.open=on;$('#lped').hidden=!on;cancelAnimationFrame(LPE.raf);
+  if(!on){lpUI();return}
+  LPE.trk=lp.trk;
+  const ev=lp.ev.filter(e=>e.trk===LPE.trk);
+  LPE.kind=ev.some(e=>e.i<64)||!ev.length?'p':ev.some(e=>e.i>=64&&e.i<80)?'b':'k';
+  LPE.undo=[];$('#lpedundo').disabled=true;
+  if(lp.len){const steps=Math.max(1,Math.round(lp.len/(60/lpeBpm()/4)));LPE.cw=Math.max(14,Math.min(60,(innerWidth-140)/steps))}
+  lpeUI();
+}
+function lpeUI(){
+  $('#lpedtr').replaceChildren(...[0,1,2,3].map(t=>{const b=document.createElement('button');b.textContent='Pista '+(t+1);b.style.setProperty('--tc',LP_TC[t]);b.classList.toggle('on',t===LPE.trk);
+    b.onclick=()=>{LPE.trk=t;lp.trk=t;LPE.undo=[];$('#lpedundo').disabled=true;lpeUI();lpUI()};return b}));
+  [...$('#lpedkind').children].forEach(b=>{b.classList.toggle('on',b.dataset.k===LPE.kind);b.style.setProperty('--tc',LP_TC[LPE.trk])});
+  const empty=!lp.len;$('#lpednew').hidden=!empty;$('#lpedb').hidden=empty;
+  if(empty){$('#lpednt').value=lp.fix||met.bpm||120;return}
+  lpeDraw();lpeTick();
+}
+function lpeDraw(){
+  if(!LPE.open||!lp.len)return;
+  const rows=lpeRows(),st=60/lpeBpm()/4,steps=Math.max(1,Math.round(lp.len/st)),W=Math.max(steps*LPE.cw,200),H=LPE.top+rows.length*LPE.rh;
+  LPE.rows=rows;LPE.W=W;LPE.H=H;LPE.pxs=W/lp.len;
+  const L=$('#lpedl');L.replaceChildren();const hd=document.createElement('div');hd.className='hd';hd.textContent=Math.round(lpeBpm()*10)/10+' BPM';L.append(hd);
+  rows.forEach(r=>{const d=document.createElement('div');d.textContent=r.name;d.title=r.name+' · tocar para oír';d.onclick=()=>lpeAudition(r.i);L.append(d)});
+  if(!rows.length){const d=document.createElement('div');d.textContent='Sin pads con sonido';L.append(d)}
+  const cv=$('#lpedcv'),dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const stepsPerBeat=4,tc=LP_TC[LPE.trk];
+  rows.forEach((r,y)=>{g.fillStyle=y%2?'#1b1816':'#201d1a';g.fillRect(0,LPE.top+y*LPE.rh,W,LPE.rh)});
+  for(let k=0;k<=steps;k++){const x=k*st*LPE.pxs+.5,bar=k%(stepsPerBeat*4)===0,beat=k%stepsPerBeat===0;
+    g.strokeStyle=bar?'#6b645c':beat?'#3f3a35':'#2b2724';g.lineWidth=bar?1.5:1;g.beginPath();g.moveTo(x,LPE.top);g.lineTo(x,H);g.stroke();
+    if(bar){g.fillStyle='#bdb5ab';g.font='11px system-ui';g.fillText(String(k/16+1),x+3,13)}}
+  const rowOf=new Map(rows.map((r,y)=>[r.i,y]));
+  for(const n of lpeNotes()){
+    const y=rowOf.get(n.h.i);if(y==null)continue;
+    const x=n.h.t*LPE.pxs,w=Math.max(4,n.dur*LPE.pxs-1),yy=LPE.top+y*LPE.rh+2,hh=LPE.rh-4;
+    const draw=(xx,ww)=>{g.fillStyle=tc;g.globalAlpha=n.h.v!=null?.45+.55*n.h.v:1;g.beginPath();g.roundRect?g.roundRect(xx,yy,ww,hh,4):g.rect(xx,yy,ww,hh);g.fill();g.globalAlpha=1;
+      if(lpeSus(n.h.i)){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(xx+ww-4,yy+3,2,hh-6)}};
+    if(x+w>W){draw(x,W-x);draw(0,x+w-W)}else draw(x,w);   // nota que da la vuelta
+  }
+  LPE.notes=lpeNotes();
+}
+function lpeTick(){
+  cancelAnimationFrame(LPE.raf);if(!LPE.open)return;
+  const cv=$('#lpedcv'),ph=$('#lpedph')||(()=>{const d=document.createElement('div');d.id='lpedph';d.style.cssText='position:absolute;top:0;width:2px;background:#fff;opacity:.8;pointer-events:none;z-index:1';cv.parentNode.style.position='relative';cv.parentNode.append(d);return d})();
+  const f=()=>{if(!LPE.open)return;const on=lp.st==='playing'&&lp.len;ph.hidden=!on;
+    if(on){ph.style.left=($('#lpedl').offsetWidth+lpPos(ctx.currentTime)*LPE.pxs)+'px';ph.style.height=LPE.H+'px'}
+    LPE.raf=requestAnimationFrame(f)};f();
+}
+function lpeHit(x,y){
+  const row=Math.floor((y-LPE.top)/LPE.rh);if(row<0||row>=(LPE.rows||[]).length)return null;
+  const i=LPE.rows[row].i,t=x/LPE.pxs,L=lp.len;
+  for(const n of LPE.notes||[]){if(n.h.i!==i)continue;const d=((t-n.h.t)%L+L)%L;
+    if(d<=Math.max(n.dur,6/LPE.pxs)){const edge=lpeSus(i)&&n.dur*LPE.pxs-d*LPE.pxs<8&&n.dur*LPE.pxs>12;return{row,i,t,n,edge}}}
+  return{row,i,t,n:null};
+}
+(function(){
+  const cv=$('#lpedcv');
+  cv.addEventListener('pointerdown',e=>{
+    if(!lp.len)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=lpeHit(x,y);if(!h)return;
+    e.preventDefault();cv.setPointerCapture(e.pointerId);lpeSave();
+    if(h.n){LPE.drag={mode:h.edge?'len':'move',n:h.n,x0:x,y0:y,t0:h.n.h.t,r0:h.n.r?h.n.r.t:null,i0:h.n.h.i,moved:false}}
+    else{
+      const t=lpeSnapT(h.t)%lp.len,hEv={t,k:'h',i:h.i,layer:0,sess:0,pass:-1,trk:LPE.trk};if(h.i>=80)hEv.v=.8;
+      lp.ev.push(hEv);let rEv=null;
+      if(lpeSus(h.i)){rEv={t:(t+lpeStep()*.95)%lp.len,k:'r',i:h.i,layer:0,sess:0,pass:-1,trk:LPE.trk};lp.ev.push(rEv)}
+      LPE.drag={mode:rEv?'len':'move',n:{h:hEv,r:rEv,dur:lpeStep()},x0:x,y0:y,t0:t,r0:rEv&&rEv.t,i0:h.i,moved:true,fresh:true};
+      lpeAudition(h.i);lpeChanged();
+    }
+  });
+  cv.addEventListener('pointermove',e=>{
+    const D=LPE.drag;if(!D)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,L=lp.len;
+    if(Math.abs(x-D.x0)+Math.abs(y-D.y0)>4)D.moved=true;if(!D.moved)return;
+    if(D.mode==='len'){
+      const end=lpeSnapT(Math.max(D.t0+lpeStep()*.5,x/LPE.pxs+(D.fresh?0:0)));let dur=Math.max(lpeStep()*.25,end-D.t0);if(+$('#lpedq').value)dur=Math.max(lpeStep(),Math.round(dur/lpeStep())*lpeStep());dur=Math.min(dur,L*.999);
+      if(!D.n.r){D.n.r={t:0,k:'r',i:D.n.h.i,layer:0,sess:0,pass:-1,trk:LPE.trk};lp.ev.push(D.n.r)}
+      D.n.r.t=(D.t0+dur*.98)%L;
+    }else{
+      let nt=lpeSnapT(D.t0+(x-D.x0)/LPE.pxs);nt=((nt%L)+L)%L;const dt=nt-D.t0;
+      D.n.h.t=nt;if(D.n.r&&D.r0!=null)D.n.r.t=(((D.r0+dt)%L)+L)%L;
+      const row=Math.max(0,Math.min(LPE.rows.length-1,Math.floor((y-LPE.top)/LPE.rh))),ni=LPE.rows[row].i;
+      if(ni!==D.n.h.i){D.n.h.i=ni;if(D.n.r)D.n.r.i=ni;if(ni>=80&&D.n.h.v==null)D.n.h.v=.8;lpeAudition(ni)}
+    }
+    lpeChanged();
+  });
+  const up=e=>{const D=LPE.drag;LPE.drag=null;if(!D)return;
+    if(!D.moved&&!D.fresh){lp.ev=lp.ev.filter(x=>x!==D.n.h&&x!==D.n.r);status('Nota quitada')}
+    lpeChanged()};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  $('#lpedit').onclick=()=>lpeOpen(true);
+  $('#lpedclose').onclick=()=>lpeOpen(false);
+  [...$('#lpedkind').children].forEach(b=>b.onclick=()=>{LPE.kind=b.dataset.k;lpeUI()});
+  $('#lpedq').onchange=()=>lpeDraw();
+  $('#lpedzm').onclick=()=>{LPE.cw=Math.max(8,LPE.cw/1.4);lpeDraw()};
+  $('#lpedzp').onclick=()=>{LPE.cw=Math.min(80,LPE.cw*1.4);lpeDraw()};
+  $('#lpedplay').onclick=()=>{if(lp.st==='stopped'||lp.st==='playing')lpPlay(false);lpeTick()};
+  $('#lpedstop').onclick=()=>{if(lp.st==='playing')$('#lpstop').click();lpeDraw()};
+  $('#lpedundo').onclick=()=>{const u=LPE.undo.pop();if(u){lp.ev=JSON.parse(u);lpeChanged()}$('#lpedundo').disabled=!LPE.undo.length};
+  $('#lpedquant').onclick=()=>{const q=+$('#lpedq').value;if(!q){status('Elige una rejilla para cuantizar');return}lpeSave();const L=lp.len;
+    for(const n of lpeNotes()){const nt=lpeSnapT(n.h.t)%L,dt=nt-n.h.t;n.h.t=nt;if(n.r)n.r.t=((n.r.t+dt)%L+L)%L}lpeChanged();status('Pista '+(LPE.trk+1)+' cuantizada a 1/'+q)};
+  $('#lpedclr').onclick=()=>{if(!lp.ev.some(e=>e.trk===LPE.trk))return;lpeSave();lp.ev=lp.ev.filter(e=>e.trk!==LPE.trk);lpeChanged();status('Pista '+(LPE.trk+1)+' vacía')};
+  $('#lpednewgo').onclick=()=>{
+    const nb=+$('#lpednb').value||2,bpm=Math.max(40,Math.min(240,+$('#lpednt').value||120));
+    lpClear();lp.fix=Math.round(bpm*10)/10;lp.len=nb*4*60/lp.fix;lp.tempo={bpm:lp.fix,beats:nb*4,conf:1,mean:1,n:0};lp.oct=1;lp.st='stopped';lp.ev=[];
+    lpUI();lpTempoChanged();lpeUI();status('Bucle vacío de '+nb+(nb===1?' compás':' compases')+' a '+lp.fix+' BPM: dibuja las notas');
+  };
+  addEventListener('keydown',e=>{if(LPE.open&&e.key==='Escape')lpeOpen(false)});
+})();
+function lpEdDraw(){if(LPE.open)lpeDraw()}
 /* ---------- detector de tempo ---------- */
 /* Usa los instantes de los toques (que se conocen con exactitud) y la duración del bucle:
    prueba cuántos tiempos (2, 3, 4, 6, 8, 12, 16, 24 o 32) caben en el bucle, ajusta el periodo del pulso
@@ -4625,13 +4806,28 @@ function lpOct(f){
   if(!lp.tempo&&!lp.fix)return;
   const nb=lpBpm()*f;
   if(nb<20||nb>400){status('Tempo fuera de rango');return}
-  if(lp.fix)lpSetFix(nb);else{lp.oct*=f;lpUI();lpTempoChanged()}
+  if(lp.fix)lp.fix=Math.round(nb*10)/10;else lp.oct*=f;   // ÷2 y ×2 solo corrigen la lectura del tempo: no cambian la velocidad
+  lpUI();lpTempoChanged()
 }
 /* 26.12.2: tempo del Looper editable. Fijado a mano: manda sobre el detectado (también con el Looper vacío: el metrónomo va a ese tempo)
    y los generadores lo toman. Vacío o «Auto»: vuelve al detectado. */
+function lpStretch(r){   // 26.12.3: cambia la velocidad de lo grabado (r = duración nueva / vieja); los samples suenan igual
+  const now=ctx.currentTime,pos=lp.st==='playing'?lpPos(now):0;
+  lp.len*=r;lp.ev.forEach(e=>{e.t*=r});
+  if(lp.st==='playing'){
+    for(const i of [...lpVoices]){if(i>=80)kOff(i-80,now);else bOff(i-64,now);lpVoices.delete(i)}
+    lp.start=now-pos*r;lp.sched=now;
+  }
+}
 function lpSetFix(v){
   v=+v;
-  if(!v){lp.fix=0;status('Tempo del Looper: el detectado')}
+  if(v&&lp.len>0&&lpBpm()&&(lp.st==='playing'||lp.st==='stopped')){   // con algo grabado: la secuencia cambia de tempo
+    if(v<20||v>400){status('Tempo entre 20 y 400 BPM');lpUI();return}
+    v=Math.round(v*10)/10;const old=lpBpm();lpStretch(old/v);lp.fix=v;
+    if(v>=40&&v<=240){met.bpm=Math.round(v);try{metSave();metUI()}catch{}}
+    status('Looper: de '+(Math.round(old*10)/10)+' a '+v+' BPM');lpUI();lpTempoChanged();try{lpEdDraw()}catch{}return;
+  }
+  if(!v){lp.fix=0;if(lp.len>0)lpTempoUpdate();status('Tempo del Looper: el detectado')}
   else{if(v<20||v>400){status('Tempo entre 20 y 400 BPM');lpUI();return}lp.fix=Math.round(v*10)/10;
     if(lp.fix>=40&&lp.fix<=240){met.bpm=Math.round(lp.fix);try{metSave();metUI()}catch{}}status('Tempo del Looper fijado: '+lpBpmTxt()+' BPM')}
   lpUI();lpTempoChanged();
