@@ -1573,11 +1573,12 @@ canvas.eqg{display:block;width:100%;height:210px;border-radius:8px;background:#1
 </details>
 </template>
 <div class="sheet" id="sheet" hidden>
-  <b>Cargar desde enlace directo</b>
+  <b>Cargar desde enlace (YouTube, SoundCloud…)</b>
   <div class="url">
-    <input id="url" type="url" placeholder="https://…/audio.mp3" aria-label="Enlace al audio">
+    <input id="url" type="url" placeholder="https://youtube.com/… o https://…/audio.mp3" aria-label="Enlace al audio">
     <button id="urlgo">Cargar</button>
   </div>
+  <div class="note" id="urlhint"></div>
   <b>Grabar audio de otra pestaña o app</b>
   <div class="kit files"><button id="recsys">Grabar audio del sistema</button></div>
   <b>Kits</b>
@@ -3271,24 +3272,22 @@ function doDup(from,to){
   labels(to);select(to);status('Duplicado en pad '+pl(to));
 }
 
-/* ---------- cargar desde enlace directo ---------- */
+/* ---------- cargar desde enlace: directo, o YouTube/SoundCloud/Bandcamp… (1.82: SH.media, programa de escritorio y app Android) ---------- */
 async function loadUrl(){
   const raw=$('#url').value.trim();
   if(!raw)return;
-  let u;
-  try{u=new URL(raw)}catch{status('El enlace no es válido');return}
-  if(/(^|\.)(youtube\.com|youtu\.be|bandcamp\.com|soundcloud\.com|spotify\.com)$/i.test(u.hostname)){
-    status('Sin acceso directo al audio: descargarlo e importarlo');return;
-  }
-  status('Descargando…');
+  try{new URL(raw)}catch{status('El enlace no es válido');return}
+  $('#urlgo').disabled=true;status('Descargando…');
   try{
-    const r=await fetch(u);
-    if(!r.ok)throw new Error(r.status);
-    ctx.resume();
-    const buf=await ctx.decodeAudioData(await r.arrayBuffer());
-    loadSource(buf,decodeURIComponent(u.pathname.split('/').pop())||u.hostname);menu(false);
-  }catch{status('No se pudo cargar: el enlace no es directo o el servidor no lo permite')}
+    const r=await SH.media.fromUrl(raw,p=>status(p.text||'Descargando…'));
+    status('Decodificando…');ctx.resume();
+    const buf=await ctx.decodeAudioData(r.data);
+    loadSource(buf,r.name);menu(false);
+    try{SH.report.step('Enlace cargado: '+r.name+' ('+r.ext+', '+buf.duration.toFixed(1)+' s)')}catch{}
+  }catch(e){status('No se pudo cargar: '+(e&&e.message||e));try{SH.report.step('Enlace: '+(e&&e.message||e))}catch{}}
+  finally{$('#urlgo').disabled=false}
 }
+addEventListener('DOMContentLoaded',()=>{try{$('#urlhint').textContent=SH.media.hint()}catch{}});
 $('#urlgo').onclick=loadUrl;
 $('#url').addEventListener('keydown',e=>{if(e.key==='Enter')loadUrl()});
 /* ---------- Afinador: nota del sonido del pad (detección YIN sobre la región) ---------- */
@@ -3445,7 +3444,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='1.81';
+const APP_VERSION='1.82';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;

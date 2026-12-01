@@ -23,7 +23,7 @@
 (function (G) {
   'use strict';
   if (G.SH && G.SH.core) return;
-  const VERSION = '1.6.0';
+  const VERSION = '1.7.0';
   const BASE = 'https://sampledhead-dot.github.io/';
   const D = G.shDesktop || null;                 // API del envoltorio de escritorio (preload), si existe
 
@@ -882,9 +882,83 @@
     }
   };
 
+  /* ---------- 1.7.0: audio desde YouTube, SoundCloud, Bandcamp y otras webs ----------
+     Programa de escritorio: yt-dlp (shDesktop.media, se instala solo). App Android: NewPipeExtractor (window.SHMedia: YouTube,
+     SoundCloud, Bandcamp, PeerTube). En la web no se puede (YouTube no deja leer su audio desde otra web): `howTo`.
+     fromUrl(url, onProg({frac,text})) → {name, data:ArrayBuffer, ext}. Los enlaces directos a un archivo se bajan con fetch. */
+  const mediaWait = new Map();
+  G.__shMediaEv = function (id, kind, a, b) {
+    const w = mediaWait.get(id); if (!w) return;
+    if (kind === 'prog') { if (w.prog) try { w.prog({ frac: a, text: b }); } catch (e) { } return; }
+    mediaWait.delete(id);
+    if (kind === 'done') w.res(a); else w.rej(new Error(a || 'No se pudo bajar el audio'));
+  };
+  const media = {
+    can() { return !!(D && D.media && D.media.get) || !!(G.SHMedia && G.SHMedia.start); },
+    where() { return D && D.media ? 'desktop' : G.SHMedia ? 'android' : 'web'; },
+    sites() { return this.where() === 'android' ? 'YouTube, SoundCloud, Bandcamp y PeerTube' : this.where() === 'desktop' ? 'YouTube, SoundCloud, Bandcamp, Vimeo, archive.org, Mixcloud y más de mil webs' : ''; },
+    hint() {
+      const w = this.where();
+      return w === 'desktop' ? 'Pega un enlace de YouTube, SoundCloud, Bandcamp, Vimeo, archive.org… o un enlace directo a un archivo. La primera vez se instala yt-dlp (unos 40 MB).'
+        : w === 'android' ? 'Pega un enlace de YouTube, SoundCloud, Bandcamp o PeerTube, o un enlace directo a un archivo de audio.'
+        : 'En el navegador solo valen enlaces directos a un archivo (y si el servidor lo permite). YouTube, SoundCloud, Bandcamp…: en el programa SampledHead (Windows/Mac) o la app de Android.';
+    },
+    howTo: 'Desde el navegador solo se pueden cargar enlaces directos a un archivo de audio. Para YouTube, SoundCloud, Bandcamp y otras webs usa el programa SampledHead (Windows/Mac) o la app de Android.',
+    /* ¿es un enlace directo a un archivo de audio o vídeo? */
+    isDirect(url) { try { return /\.(wav|wave|mp3|m4a|aac|ogg|oga|opus|flac|aif|aiff|webm|mp4|caf)$/i.test(new URL(url).pathname); } catch (e) { return false; } },
+    /* Caja «Cargar enlace» lista para usar: el audio bajado entra por el <input type=file> de la app (target), como un archivo
+       elegido a mano. opts: {target:'#file', status:fn(texto), label, done:fn(nombre)} */
+    box(el, opts) {
+      if (typeof el === 'string') el = document.querySelector(el); if (!el) return;
+      opts = opts || {};
+      el.innerHTML = '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="url" class="sh-url-in" placeholder="https://youtube.com/… o https://…/audio.mp3" aria-label="Enlace al audio" style="flex:1;min-width:180px">'
+        + '<button type="button" class="sh-url-go">' + (opts.label || '🔗 Cargar enlace') + '</button></div><div class="sh-url-msg" style="font-size:12px;opacity:.75;margin-top:4px"></div>';
+      const inp = el.querySelector('.sh-url-in'), go = el.querySelector('.sh-url-go'), msg = el.querySelector('.sh-url-msg');
+      const say = t => { msg.textContent = t; if (opts.status) try { opts.status(t); } catch (e) { } };
+      msg.textContent = this.hint();
+      const run = async () => {
+        const url = inp.value.trim(); if (!url) return; go.disabled = true;
+        try {
+          const r = await this.fromUrl(url, p => say(p.text || 'Descargando…'));
+          const ext = (r.ext || 'm4a').replace(/[^a-z0-9]/gi, '') || 'm4a', type = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', webm: 'audio/webm', opus: 'audio/ogg', ogg: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac' }[ext.toLowerCase()] || 'audio/mp4';
+          const f = new File([r.data], String(r.name || 'enlace').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80) + '.' + ext, { type });
+          say('Cargado: ' + r.name); try { report.step('Enlace cargado: ' + r.name + ' (' + ext + ')'); } catch (e) { }
+          if (opts.target) ui.feedInput(opts.target, f); if (opts.done) opts.done(f, r);
+        } catch (e) { say('No se pudo cargar: ' + (e && e.message || e)); try { report.step('Enlace: ' + (e && e.message || e)); } catch (x) { } }
+        finally { go.disabled = false; }
+      };
+      go.onclick = run; inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+    },
+    async fromUrl(url, onProg) {
+      url = String(url || '').trim(); let u; try { u = new URL(url); } catch (e) { throw new Error('El enlace no es válido'); }
+      const prog = (f, t) => { if (onProg) try { onProg({ frac: f, text: t }); } catch (e) { } };
+      if (this.isDirect(url) || !this.can()) {
+        try {
+          prog(0, 'Descargando…'); const r = await fetch(url); if (!r.ok) throw new Error('el servidor respondió ' + r.status);
+          const ct = (r.headers.get('content-type') || '').toLowerCase(); if (ct && !/^(audio|video)\/|octet-stream|application\/ogg/.test(ct)) throw new Error('no es un archivo de audio (' + ct.split(';')[0] + ')');
+          const data = await r.arrayBuffer(); prog(1, 'Listo');
+          return { name: decodeURIComponent(u.pathname.split('/').pop() || u.hostname).replace(/\.[^.]+$/, '') || u.hostname, data, ext: (u.pathname.split('.').pop() || '').toLowerCase() };
+        } catch (e) { if (!this.can()) throw new Error(this.isDirect(url) ? 'No se pudo cargar: el servidor no deja bajarlo desde otra web (CORS). Descárgalo y cárgalo como archivo.' : this.howTo); }
+      }
+      if (D && D.media) { const r = await D.media.get(url, p => prog(p.frac, p.text)); return { name: r.name, data: r.data, ext: r.ext }; }
+      const id = G.SHMedia.start(url); if (id < 0) throw new Error('No se pudo empezar la descarga');
+      const info = await new Promise((res, rej) => mediaWait.set(id, { res, rej, prog: p => prog(p.frac, p.text) }));
+      const j = typeof info === 'string' ? JSON.parse(info) : info, out = new Uint8Array(j.size); let off = 0;
+      try {
+        while (off < j.size) {
+          const b = G.SHMedia.read(id, off, 524288); if (!b) throw new Error('lectura cortada');
+          const bin = atob(b); for (let i = 0; i < bin.length; i++) out[off + i] = bin.charCodeAt(i); off += bin.length;
+          prog(0.97 + 0.03 * off / j.size, 'Pasando el audio a la app…');
+        }
+      } finally { try { G.SHMedia.free(id); } catch (e) { } }
+      prog(1, 'Listo');
+      return { name: j.name, data: out.buffer, ext: j.ext };
+    }
+  };
+
   G.SH = Object.assign(G.SH || {}, {
     core: VERSION, _pack: packItem, _unpack: unpackItem, APPS, app: appById, isDesktop: !!D, isAndroid: !!AND || !!SUITE, isSuite: !!SUITE, desktop: D, platform: D ? (D.platform || 'desktop') : (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'mobile' : 'web'),
-    bridge, open, models, engine, ui, backup, report, melodee, wav: { encode, decode },
+    bridge, open, models, engine, ui, backup, report, melodee, media, wav: { encode, decode },
     toFile: it => ui.toFile(it), feedInput: (i, f) => ui.feedInput(i, f)
   });
 })(typeof window !== 'undefined' ? window : self);
