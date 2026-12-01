@@ -84,7 +84,9 @@ button:disabled{cursor:default}
 .lpbar{display:none;flex-direction:column;gap:6px;background:#0b0d10;border-radius:12px;padding:8px}
 .lpinfo{color:var(--mute);font-size:13px;min-height:18px;text-align:center}
 .lptempo{display:flex;align-items:center;gap:8px;min-height:30px}
-.lptempo b{font:700 22px 'Barlow Condensed',sans-serif;min-width:92px;font-variant-numeric:tabular-nums}
+.lptempo b{font:700 22px 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.lpbpmed{display:flex;align-items:baseline;gap:4px}.lpbpmed input{width:74px;font:700 22px 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;background:transparent;color:inherit;border:1px solid transparent;border-bottom:1px dashed var(--mute);border-radius:6px;padding:0 4px;text-align:right}
+.lpbpmed input:focus,.lpbpmed input:hover{border-color:var(--mute);outline:none}.lpbpmed input.fix{color:#9be564}.lpbpmed b{font-size:16px}
 .lptempo span{flex:1;min-width:0;color:var(--mute);font-size:12px}
 .lptempo button{padding:4px 10px;font-size:13px;min-width:0}
 .lpexp{display:none;gap:8px}
@@ -676,7 +678,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
   <div class="lpbar" id="lpbar">
     <div class="lpinfo" id="lpinfo" role="status">Rec para empezar</div>
     <div class="lptempo">
-      <b id="lpbpm">— BPM</b><span id="lpbeats">Se detecta al cerrar el bucle</span>
+      <label class="lpbpmed" title="Tempo del Looper: escríbelo para fijarlo (vacío = el que se detecta)"><input id="lpbpmin" type="number" min="20" max="400" step="0.1" inputmode="decimal" placeholder="—" aria-label="Tempo del Looper en BPM (editable)"><b id="lpbpm">BPM</b></label><button id="lpbpmauto" hidden title="Volver al tempo detectado">Auto</button><span id="lpbeats">Se detecta al cerrar el bucle</span>
       <button id="lphalf" aria-label="Dividir el tempo entre 2" title="Dividir el tempo entre 2" disabled>÷2</button><button id="lpdbl" aria-label="Multiplicar el tempo por 2" title="Multiplicar el tempo por 2" disabled>×2</button>
     </div>
     <div class="lpprog" aria-hidden="true"><i id="lpprog"></i></div>
@@ -1085,7 +1087,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
 <p>Copia el pad seleccionado en los 16 pads del siguiente banco vacío, cada uno a una nota de la escala elegida. <b>16 Levels</b> → escala (desplegable) → <b>Crear</b>. Requiere un pad con sample y un banco vacío.</p>
 <p>Las escalas se agrupan en el desplegable y se comparten con Bajo y Teclas. Las de otras tradiciones son aproximaciones temperadas.</p>
 </details>
-<details><summary>16. Looper de 4 pistas</summary>
+<details><summary>16. Looper de 4 pistas</summary><p><b>Tempo editable</b>: toca el número de BPM y escribe el tempo. Fijado a mano (en verde) manda sobre el detectado, también con el Looper vacío (el metrónomo va a ese tempo); ÷2 y ×2 lo cambian; <b>Auto</b> vuelve al detectado. Con algo grabado en el Looper, o con el tempo fijado, los generadores van al tempo del Looper (su BPM se cambia en el Looper) y lo que exportan al Looper encaja.</p>
 <p>Muestra los 16 pads del banco (A–D, Bajo o Teclas) y cinco botones: Rec, Play, Stop, Deshacer, Loop. Los pads suenan con sus ajustes del Sampler.</p>
 <ol><li><b>Rec</b> arma; el primer toque inicia la grabación.</li><li><b>Loop</b> fija la duración y pasa a overdub.</li><li>Cada vuelta con toques añade una capa.</li></ol>
 <table><thead><tr><th>Botón</th><th>Función</th></tr></thead><tbody><tr><td>Rec</td><td>Arma; con bucle, activa o desactiva el overdub.</td></tr><tr><td>Play</td><td>Reproduce desde el principio sin overdub.</td></tr><tr><td>Stop</td><td>Detiene el bucle.</td></tr><tr><td>Deshacer</td><td>Quita la última capa de la pista seleccionada.</td></tr><tr><td>Loop</td><td>Cierra la primera grabación; después, reinicia.</td></tr></tbody></table>
@@ -3487,7 +3489,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.1';
+const APP_VERSION='26.12.2';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -4472,7 +4474,7 @@ mxApply();
             · playing (bucle sonando; overdub si lp.over) · stopped (bucle grabado, parado).
    Cada evento guarda su instante dentro del bucle, el pad (índice global) y la capa a la que pertenece. */
 const LP_LOOK0=.25,LP_TICK=30,LP_MAX=4000;let LP_LOOK=LP_LOOK0;   // 1.81: en segundo plano mira más lejos (ver bgLook)
-const lp={pm:false,st:'idle',ev:[],t0:0,len:0,start:0,sched:0,over:false,sess:0,tempo:null,oct:1,trk:0,mute:[false,false,false,false],vol:[1,1,1,1],solo:[false,false,false,false],scope:1};
+const lp={fix:0,pm:false,st:'idle',ev:[],t0:0,len:0,start:0,sched:0,over:false,sess:0,tempo:null,oct:1,trk:0,mute:[false,false,false,false],vol:[1,1,1,1],solo:[false,false,false,false],scope:1};
 let LPV=1;
 const lpAud=t=>!lp.mute[t]&&(!lp.solo.some(Boolean)||lp.solo[t]);
 const LP_TC=['#31d0ff','#ff8a1f','#ff4f9a','#9be564'];
@@ -4557,7 +4559,7 @@ function lpClose(thenPlay){      // cierra la primera pasada: fija la duración 
 }
 function lpClear(){
   lpLoopTimer(false);lpSilence();
-  lp.st='idle';lp.ev=[];lp.len=0;lp.over=false;lp.tempo=null;lp.oct=1;lp.mute=[false,false,false,false];lp.vol=[1,1,1,1];lp.solo=[false,false,false,false];lpUI();
+  lp.st='idle';lp.ev=[];lp.len=0;lp.over=false;lp.tempo=null;lp.oct=1;lp.mute=[false,false,false,false];lp.vol=[1,1,1,1];lp.solo=[false,false,false,false];lpUI();try{lpTempoChanged()}catch{}
 }
 const lpLayers=()=>new Set(lp.ev.filter(e=>e.trk===lp.trk).map(e=>e.layer)).size;
 const lpHas=t=>lp.ev.some(e=>e.trk===t);
@@ -4616,15 +4618,28 @@ function detectTempo(on,L){
 const lpOnsets=()=>lp.ev.filter(e=>e.k==='h').map(e=>e.t);
 function lpTempoUpdate(){
   const r=detectTempo(lpOnsets(),lp.len);
-  lp.tempo=r;
+  lp.tempo=r;lpTempoChanged();
 }
-const lpBpm=()=>lp.tempo?lp.tempo.bpm*lp.oct:0;
+const lpBpm=()=>lp.fix?lp.fix:lp.tempo?lp.tempo.bpm*lp.oct:0;   // 26.12.2: el tempo fijado a mano manda
 function lpOct(f){
-  if(!lp.tempo)return;
+  if(!lp.tempo&&!lp.fix)return;
   const nb=lpBpm()*f;
   if(nb<20||nb>400){status('Tempo fuera de rango');return}
-  lp.oct*=f;lpUI();
+  if(lp.fix)lpSetFix(nb);else{lp.oct*=f;lpUI();lpTempoChanged()}
 }
+/* 26.12.2: tempo del Looper editable. Fijado a mano: manda sobre el detectado (también con el Looper vacío: el metrónomo va a ese tempo)
+   y los generadores lo toman. Vacío o «Auto»: vuelve al detectado. */
+function lpSetFix(v){
+  v=+v;
+  if(!v){lp.fix=0;status('Tempo del Looper: el detectado')}
+  else{if(v<20||v>400){status('Tempo entre 20 y 400 BPM');lpUI();return}lp.fix=Math.round(v*10)/10;
+    if(lp.fix>=40&&lp.fix<=240){met.bpm=Math.round(lp.fix);try{metSave();metUI()}catch{}}status('Tempo del Looper fijado: '+lpBpmTxt()+' BPM')}
+  lpUI();lpTempoChanged();
+}
+function lpTempoChanged(){try{gLpSync(true)}catch{}}
+$('#lpbpmin').onchange=e=>lpSetFix(e.target.value);
+$('#lpbpmin').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('#lpbpmauto').onclick=()=>lpSetFix(0);
 const lpBpmTxt=()=>{const b=lpBpm();return b?(Math.round(b*10)/10).toFixed(1).replace(/\.0$/,''):''};
 
 /* ---------- exportar el bucle: render exacto sin conexión ---------- */
@@ -4757,14 +4772,14 @@ function lpUI(tickOnly){
   else txt='Bucle '+lp.len.toFixed(2)+' s · pista '+(lp.trk+1)+': '+lpLayers()+(lpLayers()===1?' capa':' capas')+(s==='playing'?(lp.over?' · overdub activo':' · overdub desactivado'):' · parado');
   $('#lpinfo').textContent=txt;
   const bp=lpBpmTxt(),has=!!lp.len&&(s==='playing'||s==='stopped');
-  $('#lpbpm').textContent=bp&&has?bp+' BPM':'— BPM';
+  {const i=$('#lpbpmin');if(document.activeElement!==i)i.value=bp&&(has||lp.fix)?bp:'';i.classList.toggle('fix',!!lp.fix);$('#lpbpmauto').hidden=!lp.fix}
   lpTracksUI();
-  if(has&&lp.tempo){
+  if(has&&(lp.tempo||lp.fix)){
     const nb=lp.len*lpBpm()/60,tt=Math.abs(nb-Math.round(nb))<.15?String(Math.round(nb)):nb.toFixed(1);
-    const c=lp.tempo.n<3?'estimado por la duración':lp.tempo.conf>=.8?'fiable':lp.tempo.conf>=.55?'aproximado':'poco fiable';
+    const c=lp.fix?'tempo fijado':lp.tempo.n<3?'estimado por la duración':lp.tempo.conf>=.8?'fiable':lp.tempo.conf>=.55?'aproximado':'poco fiable';
     $('#lpbeats').textContent=tt+' tiempos · '+c;
-  }else $('#lpbeats').textContent=s==='rec1'?'Se detecta al cerrar el bucle':has?'Sin tempo':'Se detecta al cerrar el bucle';
-  if(!tickOnly){$('#lphalf').disabled=$('#lpdbl').disabled=!(has&&lp.tempo);$('#lptopad').disabled=$('#lptowav').disabled=$('#lptocrz').disabled=!has||lpBusy;lpScopeUI()}
+  }else $('#lpbeats').textContent=lp.fix?'Tempo fijado · el metrónomo va a este tempo':s==='rec1'?'Se detecta al cerrar el bucle':has?'Sin tempo':'Se detecta al cerrar el bucle · o escríbelo';
+  if(!tickOnly){$('#lphalf').disabled=$('#lpdbl').disabled=!((has&&lp.tempo)||lp.fix);$('#lptopad').disabled=$('#lptowav').disabled=$('#lptocrz').disabled=!has||lpBusy;lpScopeUI()}
   $('#lpprog').style.width=(s==='playing'?lpPos(now)/lp.len*100:s==='rec1'?100:0)+'%';
   if(tickOnly)return;
   $('#lprec').classList.toggle('live',s==='armed'||s==='rec1'||(s==='playing'&&lp.over));
@@ -5231,7 +5246,7 @@ function pjSamp(){
 }
 function pjMeta(){   // todo lo que no es audio (barato de comparar)
   return {bass:{P:pjPlain(BP),S:pjPlain(BS)},keys:{P:pjPlain(KP),S:pjPlain(KS)},mx:pjPlain(MX),
-    lp:{ev:lp.ev.map(e=>({...e})),len:lp.len,tempo:lp.tempo?pjPlain(lp.tempo):null,oct:lp.oct,mute:[...lp.mute],vol:[...lp.vol],solo:[...lp.solo],trk:lp.trk,scope:lp.scope,sess:lp.sess},
+    lp:{fix:lp.fix,ev:lp.ev.map(e=>({...e})),len:lp.len,tempo:lp.tempo?pjPlain(lp.tempo):null,oct:lp.oct,mute:[...lp.mute],vol:[...lp.vol],solo:[...lp.solo],trk:lp.trk,scope:lp.scope,sess:lp.sess},
     fxh:fx.st.map(o=>({hold:!!o.hold,down:!!(o.hold&&o.down),x:o.x,y:o.y})),
     bank,sel};
 }
@@ -5254,7 +5269,7 @@ async function pjApply(d){
     try{fxNodes(fx.tab||fx.st.some(o=>o.down));fxSend();fxDraw()}catch{}
   }
   if(d.lp){
-    lpClear();
+    lpClear();lp.fix=+d.lp.fix||0;
     if(d.lp.ev&&d.lp.ev.length&&d.lp.len>0){
       lp.ev=d.lp.ev.map(e=>({...e}));lp.len=d.lp.len;lp.tempo=d.lp.tempo||null;lp.oct=d.lp.oct||1;
       lp.mute=(d.lp.mute||[false,false,false,false]).slice(0,4);lp.vol=(d.lp.vol||[1,1,1,1]).slice(0,4);lp.solo=(d.lp.solo||[false,false,false,false]).slice(0,4);lp.trk=d.lp.trk|0;lp.scope=d.lp.scope==null?1:d.lp.scope;
@@ -5934,7 +5949,7 @@ function gKeyEv(g,t,sd){
   return {k:x.k,v:x.v,t:Math.max(0,t+gSwingOff(g%gSpb(),sd)+(st.ds||0)*hf*sd+jit),dur:Math.max(.05,gKeyLen(g)*sd*.95)};
 }
 function gStyleDefaults(st,force){
-  G.ts=st.ts;if(G.tempoStyle||force)G.bpm=st.bpm;G.sw=st.sw;G.sb=st.sb;
+  G.ts=st.ts;if((G.tempoStyle||force)&&!gLpBpm())G.bpm=st.bpm;G.sw=st.sw;G.sb=st.sb;
   if(!G.bTsOwn)G.bTs=st.ts;
 }
 function gResizeLocked(){
@@ -6423,7 +6438,7 @@ function gUI(){
   const m=G.mode;$('#genpanel').dataset.mode=m;
   $('#gmode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   const pb=$('#gplay');pb.classList.toggle('on',G.play);$('#gstop').classList.toggle('on',!G.play);
-  $('#gbpm').value=G.bpm;$('#gts').value=G.ts;$('#gbars').value=G.bars;
+  gLpSync();$('#gbpm').value=G.bpm;$('#gts').value=G.ts;$('#gbars').value=G.bars;
   $('#guseD').classList.toggle('on',G.useD);$('#guseB').classList.toggle('on',G.useB);$('#guseK').classList.toggle('on',G.useK);
   $('#gstyle').value=G.style;$('#gseed').value=G.seed;$('#gfix').checked=G.fix;$('#gtempost').checked=G.tempoStyle;$('#gstsc').checked=!!G.styleScale;$('#gfill').value=G.fill;$('#gsb').value=G.sb;
   $('#gbown').checked=G.bOwn;$('#gbstyle').value=G.bstyle;$('#gbstyle').hidden=!G.bOwn;
@@ -6466,7 +6481,7 @@ function gInit(){
   gOpt($('#gts'),Object.keys(GTS).map(k=>[k,GTSL[k]||k]),G.ts);gOpt($('#gbts'),Object.keys(GTS).map(k=>[k,GTSL[k]||k]),G.bTs);
   $('#gmode').querySelectorAll('button').forEach(b=>b.onclick=()=>{G.mode=b.dataset.m;G.page=0;gUI();gGrid();gSave()});
   $('#gplay').onclick=()=>{if(!G.play)gStart()};$('#gstop').onclick=()=>{if(G.play)gStop()};
-  const setBpm=v=>{G.bpm=Math.max(40,Math.min(240,Math.round(v)||90));$('#gbpm').value=G.bpm;gFxLive();bfxLive();kfxLive();gUI();gSave()};
+  const setBpm=v=>{if(gLpBpm()){gLpSync(true);status('El tempo lo marca el Looper ('+lpBpmTxt()+' BPM): cámbialo allí');return}G.bpm=Math.max(40,Math.min(240,Math.round(v)||90));$('#gbpm').value=G.bpm;gFxLive();bfxLive();kfxLive();gUI();gSave()};
   $('#gbpm').onchange=()=>setBpm(+$('#gbpm').value);$('#gbm').onclick=()=>setBpm(G.bpm-1);$('#gbp').onclick=()=>setBpm(G.bpm+1);
   $('#gts').onchange=()=>{G.ts=$('#gts').value;if(!G.bTsOwn)G.bTs=G.ts;G.page=0;gGenerate('all');if(G.bOwn||true)G.bas=gGenBass();gGrid();gUI();gSave()};
   $('#gbars').onchange=()=>{G.bars=+$('#gbars').value;G.page=0;GDRUM.forEach(L=>G.lock[L.id]=0);G.lock.b=0;gGenerate('all');G.bas=gGenBass();gGrid();gUI();gSave()};
@@ -6617,12 +6632,23 @@ function gToMidi(){
   const name=clean('generador_'+gSt().n.replace(/\s+/g,'_')+'_'+G.bpm+'bpm')+'.mid';
   save(new Blob([gMidiBytes()],{type:'audio/midi'}),name);status('Exportado: '+name);
 }
+/* 26.12.2: con algo grabado en el Looper (o con su tempo fijado a mano), los generadores van al tempo del Looper */
+function gLpBpm(){const b=(lp.len>0||lp.fix)&&lpBpm();return b?Math.round(b*10)/10:0}
+function gLpSync(live){
+  const b=gLpBpm(),on=!!b;
+  if(on&&Math.abs(G.bpm-b)>.001){G.bpm=b;if(live){try{gFxLive();bfxLive();kfxLive()}catch{}}}
+  try{const i=$('#gbpm');i.value=G.bpm;i.disabled=$('#gbm').disabled=$('#gbp').disabled=on;i.title=on?'Tempo del Looper ('+lpBpmTxt()+' BPM)':'';
+    $('#gtempost').disabled=on;let n=$('#glpnote');if(!n){n=document.createElement('div');n.id='glpnote';n.className='note';$('.gtr').after(n)}
+    n.textContent=on?'Tempo del Looper: '+lpBpmTxt()+' BPM (se cambia en el Looper)':'';n.hidden=!on}catch{}
+  return b;
+}
 /* Looper: los golpes pasan con su tiempo exacto; los sonidos de la batería se copian a pads vacíos */
 function gToLooper(){
   const W=gWhat(),drums=W.d,bass=W.b;
   const hasD=drums&&GDRUM.some((L,i)=>G.sl[i].buf&&G.pat[L.id].some(v=>v)),hasB=bass&&G.bas.some(Boolean),hasK=W.k&&G.kpat.some(Boolean);
   if(!hasD&&!hasB&&!hasK){status('Nada que exportar: cargar sonidos o generar un bajo');return}
   if(lp.ev.length&&!window.confirm('El Looper tiene contenido: se sustituirá. ¿Continuar?'))return;
+  gLpSync(true);   // con algo en el Looper (o tempo fijado), el generador va a su tempo
   const need=[];
   if(hasD)GDRUM.forEach((L,i)=>{if(G.sl[i].buf&&G.pat[L.id].some(v=>v))need.push(i)});
   const map={},bufs={};need.forEach(i=>bufs[i]=gProc(G.sl[i]));
@@ -7151,7 +7177,7 @@ async function pjStart(){
     const when=auto&&auto.t?new Date(auto.t).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
     const bLast=mk('Cargar el último abierto',auto?('Guardado automático'+(when?' · '+when:'')):(pjAutoOn()?'No hay sesión anterior':'Guardado automático desactivado'));bLast.disabled=!auto;
     const bOpen=mk('Abrir un proyecto guardado',names.length?names.length+(names.length===1?' proyecto':' proyectos'):'No hay proyectos guardados');bOpen.disabled=!names.length;
-    bNew.onclick=()=>done(async()=>{try{applyKit([])}catch{}try{lpClear()}catch{}try{newFxGen()}catch{}status('Proyecto nuevo')});
+    bNew.onclick=()=>done(async()=>{try{applyKit([])}catch{}try{lp.fix=0;lpClear()}catch{}try{newFxGen()}catch{}status('Proyecto nuevo')});
     bLast.onclick=()=>done(async()=>{await pjApply(auto);status('Sesión anterior recuperada')});
     bOpen.onclick=()=>{
       sh.replaceChildren();
@@ -8718,6 +8744,7 @@ function gToLooper78(pick,mode){
       Object.assign(pads[t],{buf:bufs[i],name:('Gen '+GDRUM[i].n).slice(0,24),vol:G.sl[i].vol,pitch:Math.round(G.sl[i].tune),grp:(i===2||i===3)?9:0});labels(t)}
     map[i]=t;
   }
+  gLpSync(true);
   const N=gLenSteps(G.exp.loops),sd=15/G.bpm,genLen=N*sd,ev=gEvents(N),one=[];
   for(const e of ev){
     if(e.kind==='d'){const tr=pick['d'+e.lane];if(tr!=null&&map[e.lane]!=null)one.push({t:Math.max(0,e.t),k:'h',i:map[e.lane],trk:tr})}
