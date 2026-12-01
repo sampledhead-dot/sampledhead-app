@@ -2190,6 +2190,12 @@ async function load(f){
   catch{status(vid?'No se pudo extraer el audio (formato no compatible o sin audio)':'No se pudo leer ese archivo')}
 }
 $('#file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''};
+/* 1.83: soltar audio en cualquier sitio de la app (antes solo sobre un pad; fuera, el navegador abría el archivo y se salía de la app) */
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{if(e.defaultPrevented||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();
+  const fs=[...e.dataTransfer.files].filter(f=>/^(audio|video)\//.test(f.type)||/\.(wav|wave|mp3|m4a|aac|ogg|oga|opus|flac|aif|aiff|webm|mp4|mov|m4v|caf)$/i.test(f.name));
+  if(!fs.length){status('Eso no es un audio');return}
+  (async()=>{for(const f of fs)await load(f)})();});
 /* ---------- puente con SampledHead Editor (bandeja compartida en IndexedDB 'sh-bridge', mismo dominio de GitHub Pages) ---------- */
 const BR={_db:null,
   open(){return this._db||(this._db=new Promise((ok,ko)=>{const q=indexedDB.open('sh-bridge',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv')};q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}))},
@@ -3444,7 +3450,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='1.82';
+const APP_VERSION='1.83';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;

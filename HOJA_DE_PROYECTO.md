@@ -124,6 +124,7 @@ cp node_modules/@huggingface/transformers/dist/transformers.min.js vendor/
 ```
 
 ## Historial
+- **1.83** (01-12-2026): soltar un audio en cualquier sitio de la app lo carga (antes solo en la zona/pad; fuera, el navegador abría el archivo y te sacaba de la app).
 - **1.82** (01-12-2026): «Cargar desde enlace» acepta YouTube, SoundCloud, Bandcamp y otras webs con `SH.media` (sh-core 1.7.0): en el programa de escritorio con yt-dlp (más de mil webs; se instala solo la primera vez) y en la app Android con NewPipeExtractor (YouTube, SoundCloud, Bandcamp, PeerTube). En el navegador siguen valiendo solo los enlaces directos (con un aviso que lo explica). Probado en Chrome con el puente de escritorio y el de Android simulados; sin probar en el programa ni en el móvil reales.
 - **1.81** (27-11-2026), peticiones del usuario:
   - **Teclas = generador**: los efectos y el sonido de la pestaña Teclas no llegaban a las teclas del generador (el generador creaba su propio bus con los valores del momento y sin el lo-fi). Ahora `kApply` actualiza también `G.keysP.bus`, y las teclas del generador entran por `kLo.pre` (el mismo lo-fi SP-1200/SP-202/MPC60 que la pestaña). Al exportar (`gRender`) con lo-fi, primero se graban las teclas solas (con su sidechain) y se les aplica `lofi()`, como en directo. Nota y botón «🎹 Sonido y efectos en Teclas» en el generador.
