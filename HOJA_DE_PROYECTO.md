@@ -124,6 +124,7 @@ cp node_modules/@huggingface/transformers/dist/transformers.min.js vendor/
 ```
 
 ## Historial
+- **1.84** (01-12-2026): «Guardar proyecto» (y los demás «Guardar…»/«Exportar…» que piden un nombre) no hacían nada en las apps de escritorio: Electron no admite `window.prompt()`. Ahora el nombre se pide con un cuadro propio (`shAsk`, promesa) en web, escritorio y Android.
 - **1.83** (01-12-2026): soltar un audio en cualquier sitio de la app lo carga (antes solo en la zona/pad; fuera, el navegador abría el archivo y te sacaba de la app).
 - **1.82** (01-12-2026): «Cargar desde enlace» acepta YouTube, SoundCloud, Bandcamp y otras webs con `SH.media` (sh-core 1.7.0): en el programa de escritorio con yt-dlp (más de mil webs; se instala solo la primera vez) y en la app Android con NewPipeExtractor (YouTube, SoundCloud, Bandcamp, PeerTube). En el navegador siguen valiendo solo los enlaces directos (con un aviso que lo explica). Probado en Chrome con el puente de escritorio y el de Android simulados; sin probar en el programa ni en el móvil reales.
 - **1.81** (27-11-2026), peticiones del usuario:

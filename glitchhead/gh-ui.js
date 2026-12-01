@@ -255,8 +255,8 @@ function mount(root, opts) {
   const btn = a => root.querySelector(`[data-a="${a}"]`);
   btn('prev').onclick = () => { sel.selectedIndex = (sel.selectedIndex - 1 + sel.options.length) % sel.options.length; choose(sel.value); };
   btn('next').onclick = () => { sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length; choose(sel.value); };
-  btn('save').onclick = () => {
-    let n = prompt('Nombre del preset:', ui.presetName === 'Default' ? '' : ui.presetName); if (!n) return; n = n.trim(); if (!n || n === 'Default') return;
+  btn('save').onclick = async () => {
+    let n = await (window.shAsk || ((m, d) => Promise.resolve(prompt(m, d))))('Nombre del preset:', ui.presetName === 'Default' ? '' : ui.presetName); if (!n) return; n = n.trim(); if (!n || n === 'Default') return;
     const u = userPresets(); if (u[n] && !confirm('Ya existe «' + n + '». ¿Sobrescribir?')) return;
     const vals = {}; for (const k in P) if (P[k] !== DEF[k]) vals[k] = P[k];
     u[n] = vals; saveUser(u); ui.presetName = n; fill('u:' + n);
