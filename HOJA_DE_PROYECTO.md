@@ -238,6 +238,7 @@ cp node_modules/@huggingface/transformers/dist/transformers.min.js vendor/
 - 1.64 y anteriores: ver notas del proyecto (Move, CrazyHead, generador, MIDI medido…).
 
 ## Reglas permanentes
+- **Móvil y zoom (regla de todas las apps de Sampled Head, desde 26.12.7)**: toda zona que se pueda ampliar (rejillas, piano roll, formas de onda, secuenciadores…) se amplía pellizcando con dos dedos y se desplaza con dos dedos; un dedo sigue editando. En el móvil (desde 360 px de ancho): una vista cada vez con pestañas grandes abajo, botones de ~44 px, textos de 12 px o más, etiquetas estrechas, lo poco usado tras «⋯ Más» y nada cortado. Probar con tamaños de móvil y gestos de dos dedos. Detalle en la hoja de SH-apps («Móvil y zoom — REGLA»).
 - Entrega `SampledHeadApp_vN.zip` con carpeta, versión en el pie, standalone de un archivo y esta hoja.
 - Informe de error .txt automático y botón manual.
 - Probar en Chrome headless y decir qué no se ha probado.
