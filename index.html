@@ -700,6 +700,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
       <button id="clear" role="menuitem">🗑 Vaciar pad</button>
       <button id="s2g" role="menuitem" aria-label="Crear un banco de bajo o de teclas con las notas de los pads de este banco">→ Bajo / Teclas</button>
       <button id="dup" role="menuitem">⧉ Duplicar</button>
+      <button id="spl" role="menuitem" aria-label="Enviar los 16 pads de este banco a SP Live Head">⇢ Banco a SP Live Head</button>
     </div>
     <div class="rsrow">
       <div class="rsbox">
@@ -904,7 +905,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
         <div class="note" id="gxinfo"></div>
       </div>
       <div class="bgrp c4"><button id="gxpad">A pad</button><button id="gxlp">Looper</button><button id="gxwav">WAV</button><button id="gxmid">MIDI</button></div>
-      <div class="bgrp c2"><button id="gxcrz">Enviar a CrazyHead</button></div>
+      <div class="bgrp c2"><button id="gxcrz">Enviar a CrazyHead</button><button id="gxspl" title="Los sonidos a bancos de pads y la secuencia a un patrón, con su tempo">Enviar a SP Live Head</button></div>
     </div>
   </div>
   <div id="mixpanel">
@@ -3560,7 +3561,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.16';
+const APP_VERSION='26.12.17';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -6930,6 +6931,53 @@ function gToLooper(){
   lp.st='stopped';lp.over=false;
   gStop();showTab(1);lpUI();status('Enviado al Looper · '+G.bpm+' BPM');
 }
+/* ---------- 26.12.17: enviar a SP Live Head (sonidos + secuencia, paquete de sh-core 1.8.1) ---------- */
+async function splSend(items,what){
+  if(!window.SH||!SH.bridge){status('Falta sh-core: no se puede enviar a otras apps');return false}
+  try{
+    status('Enviando a SP Live Head…');
+    await SH.bridge.send('splive',items,'sampler');
+    status('Enviado a SP Live Head: '+what);
+    try{await SH.open('splive')}catch{}
+    return true;
+  }catch(e){status('SP Live Head: '+(e&&e.message||e));return false}
+}
+const splPack=name=>({id:'sh-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name).slice(0,40),from:'SampledHead App'});
+async function gToSpLive(){
+  if(gBusy)return;
+  const W=gWhat(),N=gLenSteps(G.exp.loops),spb=60/G.bpm;
+  const lanes=[];if(W.d)GDRUM.forEach((L,i)=>{if(G.sl[i].buf&&G.pat[L.id].some(v=>v))lanes.push(i)});
+  const hasB=W.b&&G.bas.some(Boolean),hasK=W.k&&G.kpat.some(Boolean);
+  if(!lanes.length&&!hasB&&!hasK){status('Nada que enviar: cargar sonidos o generar un patrón');return}
+  gBusy=true;status('Preparando para SP Live Head…');
+  try{
+    const pack=splPack(gName('')),items=[],slotD={},slotB={},slotK={};let slot=0;
+    for(const i of lanes){const b=gProc(G.sl[i]);items.push({name:'Gen '+GDRUM[i].n,kind:'pad',wav:wav(b).buffer,sr:b.sampleRate,secs:b.duration,meta:{pack,slot,role:'d',label:GDRUM[i].n}});slotD[i]=slot++}
+    if(hasB)for(const it of await bakeBass()){items.push({name:it.base,kind:'pad',wav:it.data.buffer,sr:it.sr,secs:it.frames/it.sr,meta:{pack,slot,role:'b',label:it.base,gate:true}});slotB[it.pad]=slot++}
+    if(hasK)for(const it of await bakeKeys()){items.push({name:it.base,kind:'pad',wav:it.data.buffer,sr:it.sr,secs:it.frames/it.sr,meta:{pack,slot,role:'k',label:it.base,gate:true}});slotK[it.pad]=slot++}
+    const notes=[];
+    for(const e of gEvents(N)){
+      const t=Math.max(0,e.t)/spb;
+      if(e.kind==='d'&&slotD[e.lane]!=null)notes.push({t,d:.25,p:slotD[e.lane],v:Math.max(1,Math.min(127,e.v|0))});
+      else if(e.kind==='b'&&hasB)notes.push({t,d:Math.max(.0625,e.dur/spb),p:slotB[e.k],v:Math.max(1,Math.min(127,e.v|0||100))});
+      else if(e.kind==='c'&&hasK)notes.push({t,d:Math.max(.0625,e.dur/spb),p:slotK[e.k],v:Math.max(1,Math.min(127,e.v|0||100))});
+    }
+    items.push({name:pack.name+' · secuencia',kind:'notes',wav:null,bpm:G.bpm,notes,meta:{pack,beats:N/4}});
+    await splSend(items,(lanes.length?lanes.length+' sonidos de batería':'')+(hasB?(lanes.length?', ':'')+'16 de bajo':'')+(hasK?(lanes.length||hasB?', ':'')+'16 de teclas':'')+' y '+notes.length+' notas a '+G.bpm+' BPM');
+  }catch(e){status('No se pudo preparar el envío: '+(e&&e.message||e))}
+  gBusy=false;
+}
+async function bankToSpLive(){
+  const list=[];for(let k=0;k<16;k++){const i=bank*16+k;if(pads[i].buf)list.push(i)}
+  if(!list.length){status('Este banco no tiene sonidos');return}
+  status('Preparando para SP Live Head…');
+  const pack=splPack('Banco '+BANKS[bank]+' de SampledHead'),items=[];
+  for(const i of list){const p=pads[i],b=await render(p),nm=clean(p.name.replace(/\.[^.]+$/,'')||'Pad '+pl(i));
+    items.push({name:nm,kind:'pad',wav:wav(b).buffer,sr:b.sampleRate,secs:b.duration,meta:{pack,slot:i&15,role:'s',label:nm,gate:!!p.gate,pos:true}})}
+  await splSend(items,list.length+' pads del banco '+BANKS[bank]);
+}
+$('#gxspl').onclick=()=>gToSpLive();
+$('#spl').onclick=()=>bankToSpLive();
 /* ---------- GENERADOR: arranque y enganche con las pestañas ---------- */
 (function(){
   const had=gLoad();
