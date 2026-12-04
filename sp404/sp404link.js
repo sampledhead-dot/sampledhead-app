@@ -1,8 +1,9 @@
-/* Copiado de TonoPad v15.00 (repo Tono-Pad, GPL-3.0) para SampledHead App 1.81: mismo código, no cambiar aquí sin cambiar allí. */
+/* Copiado de SP Live Head 26.12.26 (js/sp404link.js, GPL-3.0; antes de TonoPad v15): mismo código en TonoPad, SampledHead App y SP Live Head. */
 /* TonoPad · sp404link.js — conexión por cable con la Roland SP-404MKII (v15.00).
    Protocolo tomado de la especificación libre de SparkyMK2 (github.com/TuscanPL/SparkyMK2, docs/re, GPL-3.0):
    puerto serie USB CDC-ACM 0582:02E7 a 921600 baudios; canal 5 = control y parámetros, canal 6 = ficheros.
-   Transportes: APK de SampledHead (window.SHUsb), Web Serial (Chrome/Edge de escritorio) y WebUSB (Chrome Android).
+   Transportes: APK de SampledHead (window.SHUsb), puerto nativo del programa de Mac (shDesktop.spSerial, 26.12.24),
+   Web Serial (Chrome/Edge de escritorio) y WebUSB (Chrome Android).
    Uso: var d = await TP.sp404.connect(log); await d.status(); await d.importSmp(pad, smp, nombre); await d.close(); */
 (function (root) {
   'use strict';
@@ -75,17 +76,35 @@
     var m = new Uint8Array(16 + payload.length), dv = new DataView(m.buffer);
     m[0] = 0x13; m[1] = 0x60; m[2] = 0xE0; m[3] = ch; dv.setUint32(12, payload.length, true); m.set(payload, 16); return m;
   }
-  function Decoder() { this.buf = new Uint8Array(0); }
-  Decoder.prototype.push = function (b) { var n = new Uint8Array(this.buf.length + b.length); n.set(this.buf); n.set(b, this.buf.length); this.buf = n; };
+  /* Mensajes de la SP a partir de los bytes que llegan. Búfer con huecos (sin volver a copiar lo ya recibido con cada trozo: en el ordenador
+     Web Serial entrega trozos de 64 B y antes cada trozo copiaba todo lo acumulado; informe del usuario, Mac, 26.12.21: «tarda mucho»).
+     Se recoloca solo: un mensaje largo (0x13) tiene que ser de un canal conocido (1–15) y de un tamaño razonable; si no, se salta un byte. */
+  var MAX_MSG = BULK_READ + 0x1000;
+  function Decoder() { this.buf = new Uint8Array(1 << 16); this.r = 0; this.w = 0; this.skipped = 0; }
+  Decoder.prototype.push = function (b) {
+    var need = this.w - this.r + b.length;
+    if (this.w + b.length > this.buf.length) {
+      if (need <= this.buf.length && this.r > 0) { this.buf.copyWithin(0, this.r, this.w); }
+      else { var cap = this.buf.length; while (cap < need) cap *= 2; var n = new Uint8Array(cap); n.set(this.buf.subarray(this.r, this.w)); this.buf = n; }
+      this.w -= this.r; this.r = 0;
+    }
+    this.buf.set(b, this.w); this.w += b.length;
+  };
+  Decoder.prototype.reset = function () { this.r = this.w = 0; };
   Decoder.prototype.next = function () {
     for (;;) {
-      var b = this.buf; if (!b.length) return null;
-      var kind = b[0], total;
+      var b = this.buf, r = this.r, avail = this.w - r; if (avail <= 0) { this.r = this.w = 0; return null; }
+      var kind = b[r], total;
       if (kind === 0x12) total = 12;
-      else if (kind === 0x13) { if (b.length < 16) return null; var len = (b[12] | b[13] << 8 | b[14] << 16 | b[15] << 24) >>> 0; if (len > (1 << 24)) { this.buf = b.subarray(1); continue; } total = 16 + len; }
-      else { var j = 1; while (j < b.length && b[j] !== 0x12 && b[j] !== 0x13) j++; this.buf = b.subarray(j); continue; }
-      if (b.length < total) return null;
-      var f = b.slice(0, total); this.buf = b.subarray(total);
+      else if (kind === 0x13) {
+        if (avail < 16) return null;
+        var len = (b[r + 12] | b[r + 13] << 8 | b[r + 14] << 16 | b[r + 15] << 24) >>> 0, ch = b[r + 3];
+        if (len > MAX_MSG || ch < 1 || ch > 15) { this.r++; this.skipped++; continue; }
+        total = 16 + len;
+      }
+      else { var j = r + 1; while (j < this.w && b[j] !== 0x12 && b[j] !== 0x13) j++; this.skipped += j - r; this.r = j; continue; }
+      if (avail < total) return null;
+      var f = b.slice(r, r + total); this.r = r + total;
       var payload = kind === 0x12 ? f.slice(4, 4 + Math.min(7, f[11])) : f.slice(16);
       return { ch: f[3], short: kind === 0x12, p: payload };
     }
@@ -146,13 +165,34 @@
     if (!port) port = await navigator.serial.requestPort({ filters: [{ usbVendorId: VID, usbProductId: PID }] });
     await port.open({ baudRate: BAUD, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none', bufferSize: 1 << 20 });
     try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (e) { }
-    var t = { kind: 'Web Serial', onData: null, onClose: null }, writer = port.writable.getWriter(), reader = port.readable.getReader(), alive = true;
+    var t = { kind: 'Web Serial', onData: null, onClose: null, onGlitch: null }, writer = port.writable.getWriter(), reader = null, alive = true;
+    /* BreakError, FramingError, ParityError y BufferOverrunError no cierran el puerto (Web Serial): se coge otro lector y se sigue.
+       La SP manda «Break» al cambiar de proyecto (informe del usuario, Mac, 26.12.21: «Se ha cortado la conexión: Break received»). */
+    var SOFT = { BreakError: 1, FramingError: 1, ParityError: 1, BufferOverrunError: 1 };
     (async function () {
-      try { for (;;) { var r = await reader.read(); if (r.done) break; if (r.value && t.onData) t.onData(r.value); } }
-      catch (e) { if (alive && t.onClose) t.onClose('Se ha cortado la conexión: ' + (e.message || e)); }
+      while (alive && port.readable) {
+        reader = port.readable.getReader();
+        try { for (;;) { var r = await reader.read(); if (r.done) { alive = false; break; } if (r.value && t.onData) t.onData(r.value); } }
+        catch (e) {
+          if (alive && SOFT[e && e.name] && port.readable) { if (t.onGlitch) t.onGlitch(e.name + ': ' + (e.message || '')); }
+          else { if (alive && t.onClose) t.onClose('Se ha cortado la conexión: ' + (e.message || e)); alive = false; }
+        }
+        finally { try { reader.releaseLock(); } catch (e2) { } }
+      }
     })();
     t.write = function (u8) { return writer.write(u8); };
-    t.close = async function () { alive = false; try { await reader.cancel(); } catch (e) { } try { reader.releaseLock(); } catch (e) { } try { writer.releaseLock(); } catch (e) { } try { await port.close(); } catch (e) { } };
+    t.close = async function () { alive = false; try { if (reader) await reader.cancel(); } catch (e) { } try { if (reader) reader.releaseLock(); } catch (e) { } try { writer.releaseLock(); } catch (e) { } try { await port.close(); } catch (e) { } };
+    return t;
+  }
+  /* Programa de escritorio de Mac (26.12.24): el puerto serie lo lee el proceso principal sin parar (como la app de Roland:
+     hilo propio que vacía /dev/cu.usbmodem…). Con Web Serial el iMac del usuario perdía mensajes enteros de 20 KB. */
+  async function viaNative() {
+    var N = root.shDesktop.spSerial, ports = await N.list(), cand = ports.filter(function (p) { return p.sp; })[0] || (ports.length === 1 ? ports[0] : null);
+    if (!cand) { var e0 = new Error(ports.length ? 'Hay varios puertos USB y ninguno es claramente la SP' : 'No port selected'); e0.name = 'NotFoundError'; throw e0; }
+    var t = { kind: 'Puerto serie nativo', path: cand.path, onData: null, onClose: null }, h = null;
+    h = await N.open(cand.path, function (u8) { if (t.onData) t.onData(u8 instanceof Uint8Array ? u8 : new Uint8Array(u8)); }, function (why) { if (t.onClose) t.onClose(why); });
+    t.write = function (u8) { return N.write(h.id, u8); };
+    t.close = function () { return N.close(h.id); };
     return t;
   }
   async function viaWebUsb() {
@@ -177,6 +217,7 @@
   }
   function available() {
     if (root.SHUsb && root.SHUsb.open) return 'apk';
+    if (root.shDesktop && root.shDesktop.spSerial && root.shDesktop.spSerial.open) return 'native';
     if (root.navigator && navigator.serial) return 'serial';
     if (root.navigator && navigator.usb) return 'webusb';
     return '';
@@ -188,8 +229,17 @@
     this.queue = Promise.resolve(); this.busy = 0; this.lastSent = Date.now(); this.onLost = null; this.state = {};
     t.onData = function (b) { self.dec.push(b); var m; while ((m = self.dec.next())) self._in(m); };
     t.onClose = function (why) { self._lost(why || 'Conexión cerrada'); };
+    this.glitches = 0; this.glitchAt = 0; this.lastRx = 0; this.readFails = 0;
+    // Web Serial (Mac/Windows): la SP manda 128 KB seguidos al leer a lo grande y el Mac pierde paquetes enteros (informes del 04-12).
+    // Allí se lee en trozos de un solo mensaje (y más pequeños si aun así se pierden); en el móvil (USB directo) a lo grande.
+    this.readStep = t.kind === 'Web Serial' ? CHUNK : BULK_READ;     // el nativo lee como la app de Roland: a lo grande
+    t.onGlitch = function (why) {               // aviso de la línea (Break…): la conexión sigue; lo que llegaba a medias se descarta
+      self.glitches++; self.glitchAt = Date.now(); self.dec = new Decoder(); self.log('USB: ' + why + ' (la conexión sigue)');
+      if (self.onGlitch) self.onGlitch(why);
+    };
   }
   Device.prototype._in = function (m) {
+    this.lastRx = Date.now();
     if (m.ch === CH_CTRL && m.p[0] === 0x32 && m.p.length >= 5) {        // error de la SP (llega aparte)
       var code = rd32(m.p, 1) | 0; this.lastError = { code: code, text: errText(code), at: Date.now() }; this.log('SP error ' + code + ' ' + errText(code));
     }
@@ -205,7 +255,7 @@
   Device.prototype.wait = function (match, ms, what) {
     var self = this;
     return new Promise(function (res, rej) {
-      var w = { match: match, res: res, rej: rej }; w.timer = setTimeout(function () { var i = self.waiters.indexOf(w); if (i >= 0) self.waiters.splice(i, 1); rej(new Error('La SP-404MKII no responde (' + what + ')')); }, ms || 3000);
+      var w = { match: match, res: res, rej: rej }; w.timer = setTimeout(function () { var i = self.waiters.indexOf(w); if (i >= 0) self.waiters.splice(i, 1); self.dec.reset(); rej(new Error('La SP-404MKII no responde (' + what + ')')); }, ms || 3000);
       self.waiters.push(w);
     });
   };
@@ -287,27 +337,62 @@
       done += expected; if (prog) prog(done, data.length);
     }
   };
-  Device.prototype.fread = async function (h, count) {
+  Device.prototype.fread = async function (h, count, ms) {
     var self = this, parts = [], got = 0, flags = count > CHUNK ? 0x20 : 0;
     var all = new Promise(function (res, rej) {
       var w = { match: function (m) { if (m.ch !== CH_FILE || m.short) return false; var r = parseFile(m.p); if (!r) return false; if (r.status) { if (r.result === -1) { w.err = true; return true; } return true; } parts.push(r.data); got += r.data.length; return r.last || got >= count; }, res: res, rej: rej };
-      var arm = function () { clearTimeout(w.timer); w.timer = setTimeout(function () { var i = self.waiters.indexOf(w); if (i >= 0) self.waiters.splice(i, 1); rej(new Error('La SP no responde (leer)')); }, 5000); };
+      var arm = function () { clearTimeout(w.timer); w.timer = setTimeout(function () { var i = self.waiters.indexOf(w); if (i >= 0) self.waiters.splice(i, 1); self.dec.reset(); self.log('USB: lectura sin respuesta; se descarta lo recibido a medias'); rej(new Error('La SP no responde (leer)')); }, ms || 5000); };
       var m0 = w.match; w.match = function (m) { var r = m0(m); if (!r && m.ch === CH_FILE) arm(); return r; }; arm();
       self.waiters.push(w);
     });
     await this.send(msgLong(CH_FILE, fhandle(0x04, h, sept(count, flags))));
     await all;
-    return cat.apply(null, parts);
+    var out = cat.apply(null, parts);
+    if (out.length !== count) { this.dec.reset(); this.log('USB: lectura incompleta (' + out.length + ' de ' + count + ' bytes); se repite'); throw new Error('Lectura incompleta por USB (' + out.length + ' de ' + count + ' bytes)'); }
+    return out;
   };
+  var STEPS = [BULK_READ, CHUNK, 0x1000, 0x400];
+  /* Espera a que la línea se calle (lo que llegue tarde de una lectura fallida no debe colarse en la siguiente) y vacía el decodificador */
+  Device.prototype.drain = async function () {
+    var t0 = Date.now(); while (Date.now() - this.lastRx < 300 && Date.now() - t0 < 3000) await new Promise(function (r) { setTimeout(r, 100); });
+    this.dec.reset();
+  };
+  /* Lee un archivo entero. Cada parte se pide en su posición exacta (fseek) y se comprueba: si llega corta, desordenada o no llega,
+     se repite SOLO esa parte con trozos más pequeños (hasta 6 veces); nunca se devuelve un archivo corto. */
   Device.prototype.readFile = function (path, prog) {
     var self = this;
     return this.op(async function () {
       var st = await self.stat(path); if (!st) throw new Error('No existe ' + path);
-      var h = await self.fopen(path, 0), out = new Uint8Array(st.size), off = 0;
+      var h = await self.fopen(path, 0), out = new Uint8Array(st.size), off = 0, desk = self.t.kind === 'Web Serial' || self.t.kind === 'Puerto serie nativo';
       try {
-        while (off < st.size) { var part = await self.fread(h, Math.min(BULK_READ, st.size - off)); if (!part.length) break; out.set(part.subarray(0, st.size - off), off); off += part.length; if (prog) prog(off, st.size); }
+        while (off < st.size) {
+          var part = null, err = null;
+          for (var k = 0; k < 6 && !part; k++) {
+            var n = Math.min(self.readStep, st.size - off);
+            try {
+              if (k > 0) {      // la SP cierra sola un archivo a los ~2,2 s sin mensajes: se vuelve a abrir y se va a la posición
+                await self.fclose(h, 800).catch(function () { });
+                h = await self.fopen(path, 0); if (off) await self.fseek(h, off);
+              }
+              var sk = self.dec.skipped;
+              part = await self.fread(h, n, desk ? 1000 : 5000);
+              if (self.dec.skipped !== sk) { part = null; throw new Error('Datos desordenados por USB'); }
+            } catch (e) {
+              if (self.closed || e.cancelled) throw e;
+              err = e; part = null; self.readFails++;
+              var si = STEPS.indexOf(self.readStep); if (si >= 0 && si < STEPS.length - 1) self.readStep = STEPS[si + 1];
+              self.log('USB: parte de ' + path.split('/').pop() + ' en ' + off + ' repetida (' + (e.message || e) + '); trozos de ' + self.readStep + ' B');
+              if (self.onReadRetry) self.onReadRetry(path, off, e, self.readStep);
+              await self.drain();
+            }
+          }
+          if (!part) throw err;
+          if (!part.length) break;
+          out.set(part.subarray(0, st.size - off), off); off += part.length; if (prog) prog(off, st.size);
+        }
       } finally { await self.fclose(h).catch(function () { }); }
-      return off === st.size ? out : out.subarray(0, off);
+      if (off !== st.size) throw new Error('Lectura incompleta por USB: ' + path + ' (' + off + ' de ' + st.size + ' bytes)');
+      return out;
     });
   };
   function padName(pad) { return 'ABCDEFGHIJ'[pad >> 4] + ((pad & 15) + 1); }
@@ -361,7 +446,19 @@
   async function connect(log, which) {
     var k = typeof which === 'object' && which ? 'given' : which || available(), t = typeof which === 'object' ? which : null;
     if (!k) throw new Error('Este navegador no puede usar el puerto USB. En el móvil usa el APK de SampledHead (o TonoPad); en el ordenador, Chrome o Edge.');
-    if (!t) t = k === 'apk' ? await viaAndroid() : k === 'serial' ? await viaSerial() : await viaWebUsb();
+    if (!t && k === 'native') {
+      try { t = await viaNative(); if (log) log('USB: puerto serie nativo ' + t.path); }
+      catch (e) { if (log) log('USB: puerto nativo no disponible (' + (e.message || e) + '); se usa Web Serial'); k = root.navigator && navigator.serial ? 'serial' : ''; if (!k) throw e; }
+    }
+    try { if (!t) t = k === 'apk' ? await viaAndroid() : k === 'serial' ? await viaSerial() : await viaWebUsb(); }
+    catch (e) {
+      var m = String(e && e.message || e);
+      if ((e && e.name === 'NotFoundError') || /No port selected|No device selected/i.test(m))
+        throw new Error('No se encuentra la SP-404MKII en el USB. Comprueba que está encendida, que el cable es de datos (no solo de carga) y que la app de Roland está cerrada.' + (root.shDesktop ? ' En el programa SampledHead hace falta la versión 1.0.9 o posterior.' : ''));
+      if ((e && e.name === 'InvalidStateError') || /already open|busy|Failed to open/i.test(m))
+        throw new Error('El puerto USB de la SP está ocupado: cierra la app de Roland (o SparkyMK2) y vuelve a conectar. (' + m + ')');
+      throw e;
+    }
     var d = new Device(t, log); d.kind = t.kind;
     await sleep(350);                                     // la app oficial espera antes del primer mensaje
     var st = null, err = null;
