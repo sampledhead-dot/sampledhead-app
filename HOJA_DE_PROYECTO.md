@@ -109,6 +109,13 @@ las demás apps del mismo dominio: `localStorage['glitchhead.userPresets']`).
 - **Procesar el pad seleccionado** (su región s–e, offline en Worker, mismo resultado cada vez): al mismo pad (con
   Deshacer, solo en memoria) o al siguiente libre; cola opcional de 2 s; ⬇ WAV y «Enviar a…».
 
+## Boom (1.85) · BoomHead
+Bus de batería con los mandos y los 23 presets del Drum Buss de Live; el mismo motor que el plugin BoomHead de la MPC Sample
+(`boomhead/boomhead.js` + `boomhead/bh-ui.js`, copias de BoomHead/web, iguales en Tono-Pad y CrazyHead). `boomhead/bh-tab.js` es
+la pestaña, hecha como la de Glitch: **en vivo** (Apagado, Máster entre `fxEnd` y el EQ, o un canal del mixer) y **procesar el pad
+seleccionado** (Worker, al mismo pad con Deshacer o al siguiente libre, cola opcional de 2 s), ⬇ WAV y «Enviar a…». Ajustes y
+preset en `localStorage['sampledhead.boomhead']`. «Proyecto nuevo» la apaga.
+
 ## Interconexión
 - Menú Más → «Enviar pad a…» y «Recibido de otras apps». Lo recibido va al primer pad libre (en la pestaña Extractor,
   si llega un solo audio, pasa a ser la fuente).
@@ -131,6 +138,7 @@ cp node_modules/@huggingface/transformers/dist/transformers.min.js vendor/
 - **26.12.2** (01-12-2026): **tempo del Looper editable** (petición del usuario): se escribe en el número de BPM (`lp.fix`, se guarda en el proyecto; manda sobre el detectado y también con el Looper vacío, sincroniza el metrónomo; ÷2/×2 lo cambian; «Auto» vuelve al detectado). **Los generadores toman el tempo del Looper** cuando tiene algo grabado o un tempo fijado (`gLpBpm`/`gLpSync`: BPM del generador bloqueado con aviso, «Tempo del estilo» no lo cambia, y al exportar al Looper —sustituir o añadir pista— se usa ese tempo).
 - **26.12.1** (01-12-2026): **bajo y teclas desde el banco del sampler** (petición del usuario). El afinador lee la nota de cada pad de un banco (A–D); se elige todo el banco o algunos pads y se crea el banco de Bajo o de Teclas: cada pad toca la nota de su mismo pad del sampler (`BS.map` / `KS.map`, notas MIDI; `mapNote` conserva las distancias y lleva la más grave a la octava elegida). Teclas: acorde de la escala sobre esa nota (fuera de la escala, tríada mayor). Pads sin nota: la escala. Botones en Sampler (→ Bajo / Teclas), Bajo, Teclas, Gen bajo y Gen teclas; «Volver a la escala». Va en kits, proyectos, escenas y deshacer; el generador y las exportaciones usan esas notas (todo pasa por `bMidi` y `kNotes`).
 - **26.12.0** (01-12-2026): **versión común de Sampled Head.** Todas las apps (web, escritorio, plataforma, Android y portal) llevan el mismo número AA.MM.N y avanza en todas con cada entrega (`SH-apps/scripts/version.py --next`). Los plugins VST y MPC siguen con su número.
+- **1.85** (13-12-2026): pestaña **Boom** con **BoomHead** (bus de batería al estilo del Drum Buss de Live), en vivo o procesando el pad.
 - **1.84** (01-12-2026): «Guardar proyecto» (y los demás «Guardar…»/«Exportar…» que piden un nombre) no hacían nada en las apps de escritorio: Electron no admite `window.prompt()`. Ahora el nombre se pide con un cuadro propio (`shAsk`, promesa) en web, escritorio y Android.
 - **1.83** (01-12-2026): soltar un audio en cualquier sitio de la app lo carga (antes solo en la zona/pad; fuera, el navegador abría el archivo y te sacaba de la app).
 - **1.82** (01-12-2026): «Cargar desde enlace» acepta YouTube, SoundCloud, Bandcamp y otras webs con `SH.media` (sh-core 1.7.0): en el programa de escritorio con yt-dlp (más de mil webs; se instala solo la primera vez) y en la app Android con NewPipeExtractor (YouTube, SoundCloud, Bandcamp, PeerTube). En el navegador siguen valiendo solo los enlaces directos (con un aviso que lo explica). Probado en Chrome con el puente de escritorio y el de Android simulados; sin probar en el programa ni en el móvil reales.
