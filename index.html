@@ -446,7 +446,7 @@ canvas#meter{position:absolute;left:0;right:0;top:-6px;width:100%;height:4px;min
 .tabs button{font-size:11.5px;font-weight:600;opacity:.9}
 .tabs button.on{font-size:13px;font-weight:800;opacity:1;box-shadow:0 0 14px -2px var(--tc),inset 0 -3px 0 #0003}
 #tabG{--tc:#4fe3c1}.unit.gen{--acc:#4fe3c1}
-#tabH{--tc:#d9600b}.unit.ghx{--acc:#d9600b}#tabO{--tc:#f2b43a}.unit.bhx{--acc:#f2b43a}
+#tabH{--tc:#d9600b}.unit.ghx{--acc:#d9600b}#tabO{--tc:#f2b43a}.unit.bhx{--acc:#f2b43a}#tabP{--tc:#39c6f0}.unit.phx{--acc:#39c6f0}
 /* 1.69: Extractor y mid-box ocupan todo el ancho y ocultan los pads también en la vista de ordenador (antes los pads seguían a la derecha) */
 .unit.ext>.padzone,.unit.mbx>.padzone{display:none!important}
 .unit.ext>#extpanel,.unit.mbx>#mbxpanel{grid-column:1/-1}
@@ -652,6 +652,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
     <button id="tabX" role="tab" aria-selected="false">mid-box</button>
     <button id="tabH" role="tab" aria-selected="false" title="GlitchHead: Shred · Haze · Split">Glitch</button>
     <button id="tabO" role="tab" aria-selected="false" title="BoomHead: bus de batería (como el Drum Buss de Live)">Boom</button>
+    <button id="tabP" role="tab" aria-selected="false" title="PumpHead: bombo, secuenciador y sidechain">Pump</button>
   </div>
 
   <div class="strip" id="strip"><button id="gundo" aria-label="Deshacer" title="Deshacer">↶ Deshacer</button><button id="gredo" aria-label="Rehacer" title="Rehacer">↷ Rehacer</button></div>
@@ -1211,6 +1212,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
 <li><b>Menú → Recoger de CrazyHead</b>: carga en pads libres lo que mande CrazyHead (mezcla, loops o cortes como kit; los cortes de cada loop van al banco A–D). Después puedes exportar el kit a MPC, Move, SP-404, Koala o Ableton como siempre. Los loops del Looper viajan con sus <b>cortes exactos</b>, así CrazyHead no tiene que detectarlos.</li>
 <li>La primera vez te pide la dirección de CrazyHead (se recuerda; si abres antes CrazyHead una vez, se guarda sola). Al abrirse, CrazyHead pregunta si cargar el audio en A–D.</li></ul>
 </details>
+<details><summary>Novedades de la 1.86 · Pump (PumpHead)</summary><p>Pestaña <b>Pump</b>: <b>PumpHead</b>, un bombo con secuenciador de 16 pasos y <b>sidechain</b> (el mismo motor que el plugin para la MPC Sample). El bombo hace bajar el volumen de lo que pasa por él en cada golpe (el «bombeo»); con <b>Fantasma</b> el bombo no suena pero el bombeo sigue. Rejilla de pasos (toca para poner o quitar, arrastra para la fuerza), 14 ritmos, largo de 4 a 16, paso de 1/4 a 1/32 con tresillos, <b>Groove</b> (swing) y 18 presets. El secuenciador sigue el tempo y la marcha del <b>Generador</b>, del <b>Looper</b> o un tempo propio; también puede dispararse con los golpes graves del <b>audio que entra</b>. En vivo en el máster o en un canal, o procesando un pad.</p></details>
 <details><summary>Novedades de la 1.85 · Boom (BoomHead)</summary><p>Pestaña <b>Boom</b>: el bus de batería <b>BoomHead</b>, con los mandos y los presets del Drum Buss de Ableton Live (mismo sonido que el plugin para la MPC Sample). <b>Comp</b>, <b>Drive</b> Soft/Medium/Hard, <b>Crunch</b>, <b>Damp</b>, <b>Transients</b> y <b>Boom</b> (graves afinados con Freq, A nota y Decay), con 23 presets. Como Glitch: <b>en vivo</b> en el máster o en un canal del mixer, o <b>procesar el pad seleccionado</b> (al mismo pad con Deshacer o al siguiente libre; cola de 2 s para que el Boom suene entero), ⬇ WAV y «Enviar a…».</p></details>
 <details><summary>31. Novedades de la 1.81 · Teclas, bajos reales, SP-404MKII y Melodee</summary>
 <ul><li><b>Teclas y generador, un solo sonido</b>: lo que cambies en la pestaña Teclas (preset, filtro, trémolo/auto-pan, chorus, <b>lo-fi de sampler clásico</b> y efectos) suena también en las teclas del generador, en directo y al exportar. En el generador, «🎹 Sonido y efectos en Teclas» te lleva allí.</li>
@@ -1509,6 +1511,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
 <li><b>Menu → Pick up from CrazyHead</b>: loads into free pads what CrazyHead sends (mix, loops or cuts as a kit; each loop's cuts go to bank A–D). You can then export the kit to MPC, Move, SP-404, Koala or Ableton as usual. Looper loops travel with their <b>exact cuts</b>, so CrazyHead does not have to detect them.</li>
 <li>The first time it asks for CrazyHead's address (remembered; if you open CrazyHead once first, it saves itself). When it opens, CrazyHead asks whether to load the audio into A–D.</li></ul>
 </details>
+<details><summary>What is new in 1.86 · Pump (PumpHead)</summary><p><b>Pump</b> tab: <b>PumpHead</b>, a kick with a 16-step sequencer and <b>sidechain</b> (same engine as the MPC Sample plugin). The kick ducks whatever passes through it on each hit (the «pumping»); with <b>Ghost</b> the kick is silent but the pumping goes on. Step grid (tap to set or clear, drag for velocity), 14 rhythms, length 4 to 16, step 1/4 to 1/32 with triplets, <b>Groove</b> (swing) and 18 presets. The sequencer follows the tempo and play state of the <b>Generator</b>, the <b>Looper</b> or its own tempo; it can also be triggered by the low hits of the <b>incoming audio</b>. Live on the master or a channel, or processing a pad.</p></details>
 <details><summary>What is new in 1.85 · Boom (BoomHead)</summary><p><b>Boom</b> tab: the <b>BoomHead</b> drum bus, with the controls and presets of Ableton Live's Drum Buss (same sound as the MPC Sample plugin). <b>Comp</b>, <b>Drive</b> Soft/Medium/Hard, <b>Crunch</b>, <b>Damp</b>, <b>Transients</b> and <b>Boom</b> (tuned low end with Freq, Force To Note and Decay), 23 presets. Like Glitch: <b>live</b> on the master or a mixer channel, or <b>process the selected pad</b> (same pad with Undo or next free pad; 2 s tail so the Boom rings out), ⬇ WAV and «Send to…».</p></details>
 <details><summary>31. What is new in 1.78 · Looper, Generator and installed apps</summary>
 <ul><li><b>Generator → Looper by parts</b>: «to Looper» lets you choose what to send (kick, snare, hats, bass, keys) and which track each goes to (drums 1, bass 2, keys 3 by default). If the Looper already has something, you can replace only those tracks and keep the others.</li>
@@ -3564,7 +3567,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.44';
+const APP_VERSION='26.12.45';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -5087,11 +5090,11 @@ function showTab(mode){
   bRelAll();kRelAll();
   if(mode!==1){bassView=false;keysView=false}
   const u=$('.unit');
-  u.classList.toggle('loop',mode===1);u.classList.toggle('bass',mode===2);u.classList.toggle('fxt',mode===3);u.classList.toggle('keys',mode===4);u.classList.toggle('mix',mode===5);u.classList.toggle('gen',mode===6);u.classList.toggle('ext',mode===7);u.classList.toggle('mbx',mode===8);u.classList.toggle('ghx',mode===9);u.classList.toggle('bhx',mode===12);u.classList.toggle('lbass',mode===1&&bassView);u.classList.toggle('lkeys',mode===1&&keysView);
-  [['#tabS',0],['#tabL',1],['#tabB',2],['#tabF',3],['#tabK',4],['#tabM',5],['#tabG',6],['#tabE',7],['#tabX',8],['#tabH',9],['#tabO',12]].forEach(([id,m])=>{$(id).classList.toggle('on',mode===m);$(id).setAttribute('aria-selected',String(mode===m))});
+  u.classList.toggle('loop',mode===1);u.classList.toggle('bass',mode===2);u.classList.toggle('fxt',mode===3);u.classList.toggle('keys',mode===4);u.classList.toggle('mix',mode===5);u.classList.toggle('gen',mode===6);u.classList.toggle('ext',mode===7);u.classList.toggle('mbx',mode===8);u.classList.toggle('ghx',mode===9);u.classList.toggle('bhx',mode===12);u.classList.toggle('phx',mode===13);u.classList.toggle('lbass',mode===1&&bassView);u.classList.toggle('lkeys',mode===1&&keysView);
+  [['#tabS',0],['#tabL',1],['#tabB',2],['#tabF',3],['#tabK',4],['#tabM',5],['#tabG',6],['#tabE',7],['#tabX',8],['#tabH',9],['#tabO',12],['#tabP',13]].forEach(([id,m])=>{$(id).classList.toggle('on',mode===m);$(id).setAttribute('aria-selected',String(mode===m))});
   bankMarks();
   fxRelNH();fx.tab=mode===3;fxNodes(fx.tab||fx.st.some(o=>o.down));
-  if(mode===0){draw();tuneLayout()}else if(mode===1)lpUI();else if(mode===2)bassDraw();else if(mode===4)kDraw();else if(mode===5)mixDraw();else if(mode===6)gDraw();else if(mode===7&&window.extShow)window.extShow();else if(mode===8&&window.mbxShow)window.mbxShow();else if(mode===9&&window.ghxShow)window.ghxShow();else if(mode===12&&window.bhxShow)window.bhxShow();
+  if(mode===0){draw();tuneLayout()}else if(mode===1)lpUI();else if(mode===2)bassDraw();else if(mode===4)kDraw();else if(mode===5)mixDraw();else if(mode===6)gDraw();else if(mode===7&&window.extShow)window.extShow();else if(mode===8&&window.mbxShow)window.mbxShow();else if(mode===9&&window.ghxShow)window.ghxShow();else if(mode===12&&window.bhxShow)window.bhxShow();else if(mode===13&&window.phxShow)window.phxShow();
   if(mode!==8&&window.mbxHide)window.mbxHide();
   if(mode===2||mode===4||mode===6)gFxRefresh();
   fxDraw();
@@ -5107,6 +5110,7 @@ $('#tabE').onclick=()=>showTab(7);
 $('#tabX').onclick=()=>showTab(8);
 $('#tabH').onclick=()=>showTab(9);
 $('#tabO').onclick=()=>showTab(12);   // 1.85: BoomHead (10 y 11 son Gen bajo y Gen teclas)
+$('#tabP').onclick=()=>showTab(13);   // 1.86: PumpHead
 (function lpFrame(){   // barra de progreso del bucle (solo se anima si la pestaña Looper está a la vista)
   if(typeof requestAnimationFrame==='function'){
     const f=()=>{if(lp.st==='playing'||lp.st==='rec1'){const u=$('.unit');if(u&&u.classList.contains('loop'))lpUI(true)}requestAnimationFrame(f)};
@@ -7038,7 +7042,7 @@ function gFxRefresh(){gFxBassUI();gFxKeysUI();gFxUI($('#gbfx'),BFX,()=>{bfxLive(
 })();
 /* 1.77: secciones plegables en mid-box, Extractor y Glitch (estas pestañas montan su panel más tarde: se marca al aparecer) */
 (function(){
-  const C=[{p:'#mbxpanel',s:'.mbc',k:'mbx',def:['mbCalBox']},{p:'#extpanel',s:'.exc',k:'ext',def:[]},{p:'#ghxpanel',s:'.ghc,.gh-mod',k:'ghx',def:[]},{p:'#bhxpanel',s:'.bhc',k:'bhx',def:[]}];
+  const C=[{p:'#mbxpanel',s:'.mbc',k:'mbx',def:['mbCalBox']},{p:'#extpanel',s:'.exc',k:'ext',def:[]},{p:'#ghxpanel',s:'.ghc,.gh-mod',k:'ghx',def:[]},{p:'#bhxpanel',s:'.bhc',k:'bhx',def:[]},{p:'#phxpanel',s:'.phc',k:'phx',def:[]}];
   const hd=sec=>sec.classList.contains('gh-mod')?sec.querySelector(':scope>.gh-h'):sec.querySelector(':scope>h4');
   const nm=sec=>{if(sec.id)return sec.id;const h=sec.classList.contains('gh-mod')?sec.querySelector('.gh-nm'):sec.querySelector(':scope>h4');return h?h.textContent.trim():''};
   const get=c=>{let a;try{a=JSON.parse(localStorage.getItem('sampledhead.fold.'+c.k)||'null')}catch{}return Array.isArray(a)?a:c.def};
@@ -8718,6 +8722,9 @@ $('#shbak').onclick=()=>{menu(false);if(window.SH)SH.backup.sheet('sampler')};
 <script src="boomhead/boomhead.js"></script>
 <script src="boomhead/bh-ui.js"></script>
 <script src="boomhead/bh-tab.js"></script>
+<script src="pumphead/pumphead.js"></script>
+<script src="pumphead/ph-ui.js"></script>
+<script src="pumphead/ph-tab.js"></script>
 <script>
 /* =================== 1.68 ===================
    - El generador (ajustes, patrones, presets de bajo/teclas y sonidos de los 4 huecos) se guarda en los proyectos.
@@ -9120,6 +9127,7 @@ newFxGen=function(){
   try{Object.assign(MX,MXD());mxRefresh()}catch(e){console.warn(e)}
   try{if(window.GLITCHTAB){GLITCHTAB.X.t='off';try{localStorage.setItem('sampledhead.glitchhead',JSON.stringify({t:'off',p:GLITCHTAB.X.ui?GLITCHTAB.X.ui.params:GLITCHTAB.X.p}))}catch{}GLITCHTAB.route()}}catch(e){console.warn(e)}
   try{if(window.BOOMTAB){BOOMTAB.X.t='off';try{localStorage.setItem('sampledhead.boomhead',JSON.stringify({t:'off',p:BOOMTAB.X.ui?BOOMTAB.X.ui.params:BOOMTAB.X.p}))}catch{}BOOMTAB.route()}}catch(e){console.warn(e)}
+  try{if(window.PUMPTAB){PUMPTAB.X.t='off';try{localStorage.setItem('sampledhead.pumphead',JSON.stringify({t:'off',p:PUMPTAB.X.ui?PUMPTAB.X.ui.params:PUMPTAB.X.p}))}catch{}PUMPTAB.route()}}catch(e){console.warn(e)}
   try{fx.st.forEach(o=>{o.down=false;o.hold=false})}catch{}
   try{fxRelease();fxDraw()}catch{}
 };
