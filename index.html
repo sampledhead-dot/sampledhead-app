@@ -703,6 +703,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
       <button id="s2g" role="menuitem" aria-label="Crear un banco de bajo o de teclas con las notas de los pads de este banco">→ Bajo / Teclas</button>
       <button id="dup" role="menuitem">⧉ Duplicar</button>
       <button id="spl" role="menuitem" aria-label="Enviar los 16 pads de este banco a SP Live Head">⇢ Banco a SP Live Head</button>
+      <button id="mpch" role="menuitem" aria-label="Enviar los 16 pads de este banco a MPC-Head">⇢ Banco a MPC-Head</button>
     </div>
     <div class="rsrow">
       <div class="rsbox">
@@ -908,6 +909,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
       </div>
       <div class="bgrp c4"><button id="gxpad">A pad</button><button id="gxlp">Looper</button><button id="gxwav">WAV</button><button id="gxmid">MIDI</button></div>
       <div class="bgrp c2"><button id="gxcrz">Enviar a CrazyHead</button><button id="gxspl" title="Los sonidos a bancos de pads y la secuencia a un patrón, con su tempo">Enviar a SP Live Head</button></div>
+      <div class="bgrp"><button id="gxmpch" title="Batería, bajo y teclas, cada uno en su banco de pads, y la secuencia en una secuencia de la MPC, con su tempo">Enviar a MPC-Head</button></div>
     </div>
   </div>
   <div id="mixpanel">
@@ -971,6 +973,8 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
     <button id="lptopad" aria-label="Exportar el bucle a un pad libre" disabled>Exportar a pad</button>
     <button id="lptowav" aria-label="Exportar el bucle a un archivo WAV" disabled>Exportar a WAV</button>
     <button id="lptocrz" aria-label="Enviar las pistas del Looper a CrazyHead" disabled style="grid-column:1/-1">Enviar a CrazyHead</button>
+    <button id="lptospl" aria-label="Enviar el bucle a SP Live Head: sonidos en bancos y la secuencia en un patrón" disabled>Enviar a SP Live Head</button>
+    <button id="lptompch" aria-label="Enviar el bucle a MPC-Head: sonidos en bancos y la secuencia en una secuencia" disabled>Enviar a MPC-Head</button>
   </div>
 </div>
 
@@ -3573,7 +3577,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.49';
+const APP_VERSION='26.12.50';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -5049,7 +5053,7 @@ function lpUI(tickOnly){
     const c=lp.fix?'tempo fijado':lp.tempo.n<3?'estimado por la duración':lp.tempo.conf>=.8?'fiable':lp.tempo.conf>=.55?'aproximado':'poco fiable';
     $('#lpbeats').textContent=tt+' tiempos · '+c;
   }else $('#lpbeats').textContent=lp.fix?'Tempo fijado · el metrónomo va a este tempo':s==='rec1'?'Se detecta al cerrar el bucle':has?'Sin tempo':'Se detecta al cerrar el bucle · o escríbelo';
-  if(!tickOnly){$('#lphalf').disabled=$('#lpdbl').disabled=!((has&&lp.tempo)||lp.fix);$('#lptopad').disabled=$('#lptowav').disabled=$('#lptocrz').disabled=!has||lpBusy;lpScopeUI()}
+  if(!tickOnly){$('#lphalf').disabled=$('#lpdbl').disabled=!((has&&lp.tempo)||lp.fix);$('#lptopad').disabled=$('#lptowav').disabled=$('#lptocrz').disabled=$('#lptospl').disabled=$('#lptompch').disabled=!has||lpBusy;lpScopeUI()}
   $('#lpprog').style.width=(s==='playing'?lpPos(now)/lp.len*100:s==='rec1'?100:0)+'%';
   if(tickOnly)return;
   $('#lprec').classList.toggle('live',s==='armed'||s==='rec1'||(s==='playing'&&lp.over));
@@ -6946,24 +6950,27 @@ function gToLooper(){
   gStop();showTab(1);lpUI();status('Enviado al Looper · '+G.bpm+' BPM');
 }
 /* ---------- 26.12.17: enviar a SP Live Head (sonidos + secuencia, paquete de sh-core 1.8.1) ---------- */
-async function splSend(items,what){
+/* 26.12.43: también a MPC-Head (misma base que SP Live Head: cada grupo de sonidos va a su banco y la secuencia a un patrón) */
+const HEADS={splive:'SP Live Head',mpchead:'MPC-Head'};
+async function splSend(items,what,to='splive'){
+  const nm=HEADS[to]||to;
   if(!window.SH||!SH.bridge){status('Falta sh-core: no se puede enviar a otras apps');return false}
   try{
-    status('Enviando a SP Live Head…');
-    await SH.bridge.send('splive',items,'sampler');
-    status('Enviado a SP Live Head: '+what);
-    try{await SH.open('splive')}catch{}
+    status('Enviando a '+nm+'…');
+    await SH.bridge.send(to,items,'sampler');
+    status('Enviado a '+nm+': '+what);
+    try{await SH.open(to)}catch{}
     return true;
-  }catch(e){status('SP Live Head: '+(e&&e.message||e));return false}
+  }catch(e){status(nm+': '+(e&&e.message||e));return false}
 }
 const splPack=name=>({id:'sh-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name).slice(0,40),from:'SampledHead App'});
-async function gToSpLive(){
+async function gToSpLive(to='splive'){
   if(gBusy)return;
   const W=gWhat(),N=gLenSteps(G.exp.loops),spb=60/G.bpm;
   const lanes=[];if(W.d)GDRUM.forEach((L,i)=>{if(G.sl[i].buf&&G.pat[L.id].some(v=>v))lanes.push(i)});
   const hasB=W.b&&G.bas.some(Boolean),hasK=W.k&&G.kpat.some(Boolean);
   if(!lanes.length&&!hasB&&!hasK){status('Nada que enviar: cargar sonidos o generar un patrón');return}
-  gBusy=true;status('Preparando para SP Live Head…');
+  gBusy=true;status('Preparando para '+(HEADS[to]||to)+'…');
   try{
     const pack=splPack(gName('')),items=[],slotD={},slotB={},slotK={};let slot=0;
     for(const i of lanes){const b=gProc(G.sl[i]);items.push({name:'Gen '+GDRUM[i].n,kind:'pad',wav:wav(b).buffer,sr:b.sampleRate,secs:b.duration,meta:{pack,slot,role:'d',label:GDRUM[i].n}});slotD[i]=slot++}
@@ -6977,21 +6984,51 @@ async function gToSpLive(){
       else if(e.kind==='c'&&hasK)notes.push({t,d:Math.max(.0625,e.dur/spb),p:slotK[e.k],v:Math.max(1,Math.min(127,e.v|0||100))});
     }
     items.push({name:pack.name+' · secuencia',kind:'notes',wav:null,bpm:G.bpm,notes,meta:{pack,beats:N/4}});
-    await splSend(items,(lanes.length?lanes.length+' sonidos de batería':'')+(hasB?(lanes.length?', ':'')+'16 de bajo':'')+(hasK?(lanes.length||hasB?', ':'')+'16 de teclas':'')+' y '+notes.length+' notas a '+G.bpm+' BPM');
+    await splSend(items,(lanes.length?lanes.length+' sonidos de batería':'')+(hasB?(lanes.length?', ':'')+'16 de bajo':'')+(hasK?(lanes.length||hasB?', ':'')+'16 de teclas':'')+' y '+notes.length+' notas a '+G.bpm+' BPM',to);
   }catch(e){status('No se pudo preparar el envío: '+(e&&e.message||e))}
   gBusy=false;
 }
-async function bankToSpLive(){
+async function bankToSpLive(to='splive'){
   const list=[];for(let k=0;k<16;k++){const i=bank*16+k;if(pads[i].buf)list.push(i)}
   if(!list.length){status('Este banco no tiene sonidos');return}
-  status('Preparando para SP Live Head…');
+  status('Preparando para '+(HEADS[to]||to)+'…');
   const pack=splPack('Banco '+BANKS[bank]+' de SampledHead'),items=[];
   for(const i of list){const p=pads[i],b=await render(p),nm=clean(p.name.replace(/\.[^.]+$/,'')||'Pad '+pl(i));
     items.push({name:nm,kind:'pad',wav:wav(b).buffer,sr:b.sampleRate,secs:b.duration,meta:{pack,slot:i&15,role:'s',label:nm,gate:!!p.gate,pos:true}})}
-  await splSend(items,list.length+' pads del banco '+BANKS[bank]);
+  await splSend(items,list.length+' pads del banco '+BANKS[bank],to);
 }
-$('#gxspl').onclick=()=>gToSpLive();
-$('#spl').onclick=()=>bankToSpLive();
+$('#gxspl').onclick=()=>gToSpLive('splive');$('#gxmpch').onclick=()=>gToSpLive('mpchead');
+$('#spl').onclick=()=>bankToSpLive('splive');$('#mpch').onclick=()=>bankToSpLive('mpchead');
+/* 26.12.43: Looper → SP Live Head / MPC-Head: los pads que suenan (cada banco del sampler a su banco, en el mismo pad),
+   el bajo y las teclas (16 sonidos cada uno, como en el generador) y la secuencia del bucle en un patrón con su tempo */
+async function lpToHead(to){
+  if(lpBusy||!lp.len||!lp.ev.length){status('Grabar un bucle primero');return}
+  const len=lp.len,bpm=lpBpm()||120,spb=60/bpm,ev=lp.ev.filter(e=>lpAud(e.trk)).map(e=>({...e,t:((e.t%len)+len)%len})).sort((a,b)=>a.t-b.t);
+  const hits=ev.filter(e=>e.k==='h'&&(e.i>=64||pads[e.i]&&pads[e.i].buf));
+  if(!hits.length){status('No hay nada que enviar (pistas en silencio o sin sonidos)');return}
+  lpBusy=true;lpUI();status('Preparando para '+(HEADS[to]||to)+'…');
+  try{
+    const pack=splPack(lpNameOf(null,lpBpmTxt(),'Looper')),items=[],has=new Set(hits.map(e=>e.i));
+    for(const i of [...has].filter(i=>i<64).sort((a,b)=>a-b)){
+      const p=pads[i],b=await render(p),nm=clean(p.name.replace(/\.[^.]+$/,'')||'Pad '+pl(i));
+      items.push({name:nm,kind:'pad',wav:wav(b).buffer,sr:b.sampleRate,secs:b.duration,meta:{pack,slot:i&15,ref:i,role:'s'+BANKS[i>>4],label:nm,gate:!!p.gate,pos:true}});
+    }
+    if([...has].some(i=>i>=64&&i<80))for(const it of await bakeBass())items.push({name:it.base,kind:'pad',wav:it.data.buffer,sr:it.sr,secs:it.frames/it.sr,meta:{pack,slot:it.pad,ref:64+it.pad,role:'b',label:it.base,gate:true,pos:true}});
+    if([...has].some(i=>i>=80))for(const it of await bakeKeys())items.push({name:it.base,kind:'pad',wav:it.data.buffer,sr:it.sr,secs:it.frames/it.sr,meta:{pack,slot:it.pad,ref:80+it.pad,role:'k',label:it.base,gate:true,pos:true}});
+    const notes=[];
+    for(const h of hits){
+      const sus=h.i>=64||pads[h.i].gate;let d=.25;
+      if(sus){const r=ev.find(e=>e.k==='r'&&e.i===h.i&&e.trk===h.trk&&e.t>h.t)||ev.find(e=>e.k==='r'&&e.i===h.i&&e.trk===h.trk);if(r)d=((r.t-h.t+len)%len)/spb||.25}
+      const v=h.v!=null?Math.round(h.v*127):100;
+      notes.push({t:h.t/spb,d:Math.max(.0625,d),p:h.i,v:Math.max(1,Math.min(127,v))});
+    }
+    items.push({name:pack.name+' · secuencia',kind:'notes',wav:null,bpm:Math.round(bpm*100)/100,notes,meta:{pack,beats:len/spb}});
+    const nP=[...has].filter(i=>i<64).length;
+    await splSend(items,(nP?nP+' pads':'')+([...has].some(i=>i>=64&&i<80)?(nP?', ':'')+'bajo':'')+([...has].some(i=>i>=80)?(nP||[...has].some(i=>i>=64&&i<80)?', ':'')+'teclas':'')+' y '+notes.length+' notas a '+lpBpmTxt()+' BPM',to);
+  }catch(e){status('No se pudo preparar el envío: '+(e&&e.message||e))}
+  lpBusy=false;lpUI();
+}
+$('#lptospl').onclick=()=>lpToHead('splive');$('#lptompch').onclick=()=>lpToHead('mpchead');
 /* ---------- GENERADOR: arranque y enganche con las pestañas ---------- */
 (function(){
   const had=gLoad();
