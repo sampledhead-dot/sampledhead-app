@@ -1,4 +1,4 @@
-/* PumpHead · motor de sonido en JavaScript (Sampled Head) — v1.0.0
+/* PumpHead · motor de sonido en JavaScript (Sampled Head) — v1.1.0 (1.1: el bombeo baja suave, sin clic)
    Traducción línea a línea de dsp/PumpDSP.h (el motor de los plugins de la MPC Sample), comprobada contra él.
    Bombo + secuenciador de 16 pasos al tempo + ducker (sidechain disparado por el bombo), con modo fantasma y disparo por audio.
    Uso:
@@ -10,7 +10,7 @@
    Es el mismo archivo en SampledHead App, CrazyHead, TonoPad y la web de PumpHead: si se cambia, copiarlo a todas. */
 function phPumpHead(root) {
 'use strict';
-var VERSION = '1.0.0', PI = Math.PI;
+var VERSION = '1.1.0', PI = Math.PI;
 function db2lin(d) { return Math.pow(10, d / 20); }
 function lin2db(x) { return 20 * Math.log10(Math.max(x, 1e-12)); }
 function clampd(x, a, b) { return x < a ? a : (x > b ? b : x); }
@@ -67,7 +67,7 @@ function Engine(sr) {
   this.reset();
 }
 Engine.prototype.reset = function () {
-  this.active = false; this.t = 0; this.ph = 0; this.v = 1; this.tail = 0; this.last = 0; this.env = 0; this.bpL = this.bpB = 0; this.hpX = this.hpY = 0; this.noise = 22222;
+  this.active = false; this.t = 0; this.ph = 0; this.v = 1; this.tail = 0; this.last = 0; this.env = 0; this.env2 = 0; this.bpL = this.bpB = 0; this.hpX = this.hpY = 0; this.noise = 22222;
   this.lpA1 = this.lpA2 = this.lpB1 = this.lpB2 = 0; this.eF = this.eS = 0; this.armed = true; this.sinceHit = 1e9; this.prevBeat = -1; this.wasPlaying = false; this.freeBeat = 0;
   this.meterGr = this.meterKick = 0; this.curStep = -1;
 };
@@ -90,7 +90,8 @@ Engine.prototype.process = function (inL, inR, outL, outR, n, tp) {
   var tau = clampd(p.decay, 50, 2000) * 0.001 / 6.9078, tauB = tau * 0.55, pTau = clampd(p.punchDecay, 5, 300) * 0.001 / 4.6;
   var hard = clampd(p.hardness, 0, 1), drv = 1 + hard * 9, drvN = 1 / Math.tanh(drv);
   var outK = p.ghost ? 0 : clampd(p.kickVol, 0, 1);
-  var aC = coef(clampd(p.attack, 0.1, 100), sr), rC = coef(clampd(p.release, 10, 1000), sr);
+  // 1.1: reducción suavizada en dB (ataque de al menos 3 ms, dos etapas): antes el corte de golpe sonaba como un clic/bombo
+  var aC = coef(Math.max(3, clampd(p.attack, 0.1, 100)) * 0.5, sr), rC = coef(clampd(p.release, 10, 1000), sr);
   var thr = clampd(p.thresh, -60, 0), slope = 1 - 1 / clampd(p.ratio, 1, 20), depth = clampd(p.depth, 0, 1);
   var mk = db2lin(clampd(p.makeup, 0, 12)), tailC = coef(2, sr), dt = 1 / sr;
   var trig = Math.round(p.trigger), useSeq = trig !== 1, useAud = trig !== 0;
@@ -164,9 +165,11 @@ Engine.prototype.process = function (inL, inR, outL, outR, n, tp) {
     this.tail *= tailC;
     this.last = kick;
     kick += this.tail;
-    this.env = key > this.env ? key + aC * (this.env - key) : key + rC * (this.env - key);
-    var L = lin2db(this.env + 1e-9);
-    var r = L > thr ? (L - thr) * slope * depth : 0;
+    var L = lin2db(key + 1e-9);
+    var ri = L > thr ? (L - thr) * slope * depth : 0;
+    if (ri > this.env) { this.env = ri + aC * (this.env - ri); this.env2 = this.env + aC * (this.env2 - this.env); }
+    else { this.env = ri + rC * (this.env - ri); this.env2 = this.env; }
+    var r = this.env2;
     if (r > gr) gr = r;
     var gd = db2lin(-r) * mk, ko = kick * outK;
     outL[i] = xL * gd + ko; outR[i] = xR * gd + ko;
