@@ -1,4 +1,4 @@
-/* BoomHead · interfaz web (Sampled Head) — v1.0.0. Necesita boomhead.js (BoomHeadDSP).
+/* BoomHead · interfaz web (Sampled Head) — v1.1.0 (1.1: el Boom se elige por nota en un teclado de una octava, con octava 1 o 2, o por Hz). Necesita boomhead.js (BoomHeadDSP).
    Panel con las tres columnas del Drum Buss: entrada y Drive · Crunch, Damp y Transients · Boom con medidores.
    Uso:
      var ui = BoomHeadUI.mount(contenedor, { params, onChange(p), presetName });   ui.params · ui.presetName · ui.set(p) · ui.meters([bass, out, gr])
@@ -35,6 +35,11 @@ var CSS = '\
 .bhui .bhm>div>div{width:12px;height:80px;background:var(--bhw);border-radius:3px;position:relative;overflow:hidden}\
 .bhui .bhm b{position:absolute;left:0;right:0;bottom:0;height:0}\
 .bhui .bhm span{display:block;font-size:10px;color:var(--bhd);text-align:center}\
+.bhui .bhkb{position:relative;height:66px;display:flex;gap:2px;user-select:none;-webkit-user-select:none}\
+.bhui .bhkb .w{flex:1;background:#d9d6cf;border-radius:0 0 5px 5px;border:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font:700 11px system-ui,sans-serif;color:#555}\
+.bhui .bhkb .k{position:absolute;top:0;width:9%;height:58%;background:#1b1c1f;border:1px solid #444;border-radius:0 0 4px 4px;cursor:pointer;z-index:2;padding:0}\
+.bhui .bhkb .w.on{background:var(--bha);color:#111}.bhui .bhkb .k.on{background:var(--bha);border-color:var(--bha)}\
+.bhui .bhkb.hz .w,.bhui .bhkb.hz .k{opacity:.35}\
 .bhui .bhtabs{display:none}\
 @media (max-width:760px){.bhui .bhdev{grid-template-columns:1fr}.bhui .bhcol{display:none}.bhui .bhcol.show{display:flex}\
 .bhui .bhtabs{display:flex;gap:4px;margin-bottom:8px}.bhui .bhtabs button{flex:1;min-height:44px;border:0;border-radius:8px;background:#1b1c1f;color:var(--bhd);font-size:14px}\
@@ -76,7 +81,8 @@ function mount(root, opts) {
     '<div class="bhcol" data-c="1"><h5>CRUNCH · DAMP · TRANSIENTS</h5><canvas class="cv1" width="400" height="140"></canvas><div class="bhk k1"></div></div>' +
     '<div class="bhcol" data-c="2"><h5>BOOM</h5><div class="bhbr"><div><div class="bhhz">50.0</div><div class="bhnt">HZ</div></div>' +
     '<div class="bhm"><div><div><b class="mb" style="background:var(--bho)"></b></div><span>BASS</span></div><div><div><b class="mo" style="background:#7fd36b"></b></div><span>OUT</span></div></div></div>' +
-    '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="bht" data-b="force"><i></i>FORCE TO NOTE</button><button class="bht" data-b="audition"><i></i>SOLO BOOM</button></div>' +
+    '<div class="bhkb"></div><div class="bhseg bhoct"><button data-o="1">OCTAVA 1</button><button data-o="2">OCTAVA 2</button><button data-o="0" title="Elegir por frecuencia (Hz), como en el Drum Buss">HZ</button></div>' +
+    '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="bht bhforce" data-b="force"><i></i>FORCE TO NOTE</button><button class="bht" data-b="audition"><i></i>SOLO BOOM</button></div>' +
     '<div class="bhk k2"></div></div></div></div>';
   var R = root.querySelector('#' + id), q = function (s) { return R.querySelector(s); }, sel = q('select'), kn = {};
   function changed(fromPreset) {
@@ -95,7 +101,17 @@ function mount(root, opts) {
     el.addEventListener('wheel', function (ev) { ev.preventDefault(); P[k] = fromN(d, toN(d, P[k]) - Math.sign(ev.deltaY) * 0.01); changed(); }, { passive: false });
   });
   R.querySelectorAll('.bht').forEach(function (b) { b.onclick = function () { P[b.dataset.b] = !P[b.dataset.b]; changed(); }; });
-  R.querySelectorAll('.bhseg button').forEach(function (b) { b.onclick = function () { P.type = +b.dataset.v; changed(); }; });
+  // 1.1: teclado de una octava para la nota del Boom (blancas C D E F G A B; negras encima)
+  var kb = q('.bhkb'), WH = [1, 3, 5, 6, 8, 10, 12], BL = [[2, 1], [4, 2], [7, 4], [9, 5], [11, 6]];
+  WH.forEach(function (n) { var b = document.createElement('button'); b.className = 'w'; b.dataset.n = n; b.textContent = NOTES[n - 1]; b.title = 'Boom en ' + NOTES[n - 1]; kb.appendChild(b); });
+  BL.forEach(function (x) { var b = document.createElement('button'); b.className = 'k'; b.dataset.n = x[0]; b.title = 'Boom en ' + NOTES[x[0] - 1]; b.style.left = 'calc(' + (x[1] * 100 / 7) + '% - 4.5%)'; kb.appendChild(b); });
+  kb.querySelectorAll('button').forEach(function (b) { b.onclick = function () { P.note = +b.dataset.n; if (!P.oct) P.oct = 1; changed(); }; });
+  R.querySelectorAll('.bhoct button').forEach(function (b) { b.onclick = function () {
+    var o = +b.dataset.o;
+    if (o === 0) { if (P.note > 0) { P.freq = Math.max(30, Math.min(90, D.noteFreq(P.note, P.oct))); P.note = 0; } }
+    else { if (!(P.note > 0)) { var r = D.nearestNote(Math.max(30, Math.min(90, P.freq))); P.note = ((r - 24) % 12 + 12) % 12 + 1; } P.oct = o; }
+    changed(); }; });
+  R.querySelectorAll('.bhseg:not(.bhoct) button').forEach(function (b) { b.onclick = function () { P.type = +b.dataset.v; changed(); }; });
   R.querySelectorAll('.bhtabs button').forEach(function (b) { b.onclick = function () {
     R.querySelectorAll('.bhtabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
     R.querySelectorAll('.bhcol').forEach(function (c) { c.classList.toggle('show', c.dataset.c === b.dataset.t); }); }; });
@@ -109,9 +125,15 @@ function mount(root, opts) {
       el.querySelector('.v').textContent = d.fmt(P[k]);
     });
     R.querySelectorAll('.bht').forEach(function (b) { b.classList.toggle('on', !!P[b.dataset.b]); });
-    R.querySelectorAll('.bhseg button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === Math.round(P.type)); });
+    R.querySelectorAll('.bhseg:not(.bhoct) button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === Math.round(P.type)); });
     var f = D.boomFreq(P), nn = D.nearestNote(f);
-    q('.bhhz').textContent = f.toFixed(1); q('.bhnt').textContent = 'HZ · ' + NOTES[(nn % 12 + 12) % 12] + (Math.floor(nn / 12) - 1); q('.bhnt').classList.toggle('on', !!P.force);
+    var byNote = Math.round(P.note || 0) > 0, nm = NOTES[(nn % 12 + 12) % 12] + (Math.floor(nn / 12) - 1);
+    if (byNote) { q('.bhhz').textContent = nm; q('.bhnt').textContent = f.toFixed(1) + ' Hz'; } else { q('.bhhz').textContent = f.toFixed(1); q('.bhnt').textContent = 'HZ · ' + nm; }
+    q('.bhhz').style.color = byNote ? 'var(--bha)' : ''; q('.bhnt').classList.toggle('on', !byNote && !!P.force);
+    kb.classList.toggle('hz', !byNote);
+    kb.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', byNote && +b.dataset.n === Math.round(P.note)); });
+    R.querySelectorAll('.bhoct button').forEach(function (b) { var o = +b.dataset.o; b.classList.toggle('on', byNote ? o === Math.round(P.oct || 1) : o === 0); });
+    kn.freq.style.display = byNote ? 'none' : ''; q('.bhforce').style.display = byNote ? 'none' : '';
     curve(); resp();
   }
   function curve() {

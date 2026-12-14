@@ -1,4 +1,4 @@
-/* BoomHead · motor de sonido en JavaScript (Sampled Head) — v1.0.0
+/* BoomHead · motor de sonido en JavaScript (Sampled Head) — v1.1.0
    Traducción línea a línea de dsp/BoomDSP.h (el motor de los plugins de la MPC Sample), comprobada contra él: mismo sonido.
    Bus de batería con los mandos del Drum Buss de Ableton Live (no es su código: rehecho y calibrado con renders del real).
    Uso:
@@ -6,11 +6,12 @@
      BoomHeadDSP.processBuffers([L, R], sr, params, tailSec) → [L2, R2]   (offline, sin latencia)
      BoomHeadDSP.workletSource() → texto de un AudioWorkletProcessor «boomhead» (mensajes: {params}, {reset}; manda [bass, out, gr])
    Parámetros: comp (bool), type 0 Soft/1 Medium/2 Hard, trimDb −40…0, drive 0…1, crunch 0…1, damp 500…20000, transients −1…1,
-   boom 0…1, freq 30…90, force (bool, Force To Note), decay 0…1, audition (bool), outDb −40…3, mix 0…1.
+   boom 0…1, freq 30…90, force (bool, Force To Note), decay 0…1, audition (bool), outDb −40…3, mix 0…1,
+   note 0…12 (1.1: 0 = por Hz; 1…12 = C…B) y oct 1 o 2 (C1 = 32,7 Hz … B2 = 123,5 Hz).
    Este archivo es el mismo en Tono-Pad, SampledHead App, CrazyHead y la web de BoomHead: si se cambia, copiarlo a todas. */
 function bhBoomHead(root) {
 'use strict';
-var VERSION = '1.0.0';
+var VERSION = '1.1.0';
 var PI = Math.PI;
 function db2lin(d) { return Math.pow(10, d / 20); }
 function lin2db(x) { return 20 * Math.log10(Math.max(x, 1e-12)); }
@@ -61,9 +62,12 @@ function Os2() { this.ua = new APC(HBA); this.ub = new APC(HBB); this.da = new A
 Os2.prototype.run = function (x) { var y0 = sat(this.ua.run(x)), y1 = sat(this.ub.run(x)); return 0.5 * (this.da.run(y1) + this.db.run(y0)); };
 Os2.prototype.reset = function () { this.ua.reset(); this.ub.reset(); this.da.reset(); this.db.reset(); };
 
-var DEFAULTS = { comp: true, type: 1, trimDb: 0, drive: 0.12, crunch: 0.08, damp: 9200, transients: 0.11, boom: 0.25, freq: 50, force: false, decay: 1, audition: false, outDb: 0, mix: 1 };
+var DEFAULTS = { comp: true, type: 1, trimDb: 0, drive: 0.12, crunch: 0.08, damp: 9200, transients: 0.11, boom: 0.25, freq: 50, force: false, decay: 1, audition: false, outDb: 0, mix: 1, note: 8, oct: 1 };   // 1.1: Boom por nota (8 = G → G1, 49 Hz)
 function defaults() { var o = {}; for (var k in DEFAULTS) o[k] = DEFAULTS[k]; return o; }
-function boomFreq(p) { var f = clampd(+p.freq || 50, 30, 90); return p.force ? clampd(noteHz(nearestNote(f)), 30, 90) : f; }
+function noteFreq(note, oct) { return noteHz(24 + 12 * (clampd(Math.round(oct), 1, 2) - 1) + clampd(Math.round(note), 1, 12) - 1); }
+// nota de una frecuencia si cae en una (±0,3 %); si no, note 0 (por Hz)
+function noteOfFreq(hz) { var n = nearestNote(hz); if (n < 24 || n > 47 || Math.abs(hz / noteHz(n) - 1) > 0.003) return { note: 0, oct: 1 }; return { note: (n - 24) % 12 + 1, oct: Math.floor((n - 24) / 12) + 1 }; }
+function boomFreq(p) { if (Math.round(+p.note || 0) > 0) return noteFreq(p.note, p.oct || 1); var f = clampd(+p.freq || 50, 30, 90); return p.force ? clampd(noteHz(nearestNote(f)), 30, 90) : f; }
 
 function Engine(sr) {
   this.sr = sr || 48000; this.p = defaults(); this.dirty = true;
@@ -96,7 +100,7 @@ Engine.prototype.recalc = function () {
     this.eq2[c].set(PEAK, K.eq2f, K.eq2q, K.eq2g, sr); this.eq3[c].set(PEAK, K.eq3f, K.eq3q, K.eq3g, sr);
     this.damp[c].set(clampd(p.damp, 500, 20000), sr); this.xo[c].set(K.split, sr);
   }
-  this.bG = Math.tan(PI * boomFreq(p) / sr); this.bR = 1 / (2 * K.boomQ) + K.boomDR * Math.pow(1 - clampd(p.decay, 0, 1), K.decayPow);
+  this.bG = Math.tan(PI * clampd(boomFreq(p), 20, 130) / sr); this.bR = 1 / (2 * K.boomQ) + K.boomDR * Math.pow(1 - clampd(p.decay, 0, 1), K.decayPow);
   this.bNorm = Math.pow(1 / (2 * K.boomQ * this.bR), K.boomNorm);
 };
 Engine.prototype.process = function (inL, inR, outL, outR, n) {
@@ -227,8 +231,10 @@ var PRESETS = [   // «Inicio» (valores de fábrica) + los 22 presets del Drum 
   {"name":"Transient Shaping Enhance","p":{"comp":true,"type":0,"trimDb":-10.0,"drive":0.5,"crunch":0.2381,"damp":13669.0,"transients":0.2063,"boom":0.1587,"freq":74.291,"decay":0.2891,"outDb":-3.66,"mix":1.0}},
   {"name":"Transient Shift Decay","p":{"comp":true,"type":1,"trimDb":0.0,"drive":0.0952,"crunch":0.0,"damp":8810.8,"transients":0.6984,"boom":0.1905,"freq":82.406,"decay":0.9297,"outDb":-4.78,"mix":1.0}}
 ];
+// 1.1: nota del Boom de cada preset («Inicio» en G1; los «Boom in X» en su nota; los demás en Hz, para sonar igual)
+PRESETS.forEach(function (pr, i) { var r = i === 0 ? { note: 8, oct: 1 } : noteOfFreq(pr.p.freq); pr.p.note = r.note; pr.p.oct = r.oct; });
 root.BoomHeadDSP = { VERSION: VERSION, Engine: Engine, engine: function (sr) { return new Engine(sr); }, processBuffers: processBuffers, workletSource: workletSource,
-  defaults: defaults, DEFAULTS: DEFAULTS, PRESETS: PRESETS, K: K, boomFreq: boomFreq, nearestNote: nearestNote, noteHz: noteHz, sat: sat };
+  defaults: defaults, DEFAULTS: DEFAULTS, PRESETS: PRESETS, K: K, boomFreq: boomFreq, noteFreq: noteFreq, noteOfFreq: noteOfFreq, nearestNote: nearestNote, noteHz: noteHz, sat: sat };
 return root.BoomHeadDSP;
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = bhBoomHead({});
