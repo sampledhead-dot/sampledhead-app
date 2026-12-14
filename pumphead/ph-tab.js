@@ -1,4 +1,4 @@
-/* PumpHead — pestaña de SampledHead App (1.86)
+/* PumpHead — pestaña de SampledHead App (1.86; reloj del Generador corregido en la 1.88)
  * Bombo + secuenciador de 16 pasos + sidechain (con fantasma y disparo por audio): el mismo motor que el plugin PumpHead (MPC Sample) y su web.
  * El secuenciador sigue el tempo y la marcha del Generador, del Looper o un tempo propio (con su ▶).
  *   - En vivo: se inserta en el máster (después de los FX del máster, antes del EQ) o en un canal del mixer.
@@ -54,7 +54,9 @@
   X.src = X.src || 'gen'; X.own = X.own || { bpm: 120, play: false, t0: 0 };
   function clock() {
     const now = ctx.currentTime;
-    if (X.src === 'gen' && typeof G === 'object' && G) { const b = +G.bpm || 120; return { playing: !!G.play, bpm: b, beats: G.play ? (now - GP_.td) * b / 60 : 0, at: now }; }
+    // 1.88: el Generador programa por delante: el paso GP_.nd (semicorcheas, el mismo reloj para batería, bajo y teclas) sonará en
+    // GP_.td. Antes se tomaba GP_.td como el arranque y la posición salía casi fija (el secuenciador no seguía al Generador).
+    if (X.src === 'gen' && typeof G === 'object' && G) { const b = +G.bpm || 120; return G.play && typeof GP_ === 'object' ? { playing: true, bpm: b, beats: GP_.nd / 4, at: GP_.td } : { playing: false, bpm: b, beats: 0, at: now }; }
     if (X.src === 'lp' && typeof lp === 'object' && lp) { const b = (typeof lpBpm === 'function' && lpBpm()) || 120, on = lp.st === 'playing'; return { playing: on, bpm: b, beats: on ? (now - lp.start) * b / 60 : 0, at: now }; }
     const b = X.own.bpm || 120; return { playing: !!X.own.play, bpm: b, beats: X.own.play ? (now - X.own.t0) * b / 60 : 0, at: now };
   }
