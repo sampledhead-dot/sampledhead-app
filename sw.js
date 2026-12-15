@@ -2,8 +2,8 @@
    - Archivos de la app: primero la red (así siempre ves la última versión) y, si no hay conexión, la copia guardada.
    - Tipografías de Google: se guardan la primera vez y después salen de la copia.
    Los kits NO pasan por aquí: están en la base de datos local del navegador (IndexedDB). */
-const VERSION = 'sampledhead-v26.12.56';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'sh-core.js', 'extractor/extractor.js', 'midbox/midbox.js', 'midbox/drums-default.js', 'glitchhead/glitchhead.js', 'glitchhead/gh-ui.js', 'glitchhead/gh-tab.js', 'boomhead/boomhead.js', 'boomhead/bh-ui.js', 'boomhead/bh-tab.js', 'pumphead/pumphead.js', 'pumphead/ph-ui.js', 'pumphead/ph-tab.js', 'sp404/sp404link.js', 'extractor/vendor/unblend.js',
+const VERSION = 'sampledhead-v26.12.57';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'sh-core.js', 'extractor/extractor.js', 'midbox/midbox.js', 'midbox/drums-default.js', 'glitchhead/glitchhead.js', 'glitchhead/gh-ui.js', 'glitchhead/gh-tab.js', 'boomhead/boomhead.js', 'boomhead/bh-ui.js', 'boomhead/bh-tab.js', 'pumphead/pumphead.js', 'pumphead/ph-ui.js', 'pumphead/ph-tab.js', 'basshead/basshead.js', 'sp404/sp404link.js', 'extractor/vendor/unblend.js',
   'extractor/vendor/workers/onnx-worker.js', 'extractor/vendor/workers/stft-worker.js', 'extractor/vendor/workers/istft-worker.js',
   'extractor/vendor/asr-worker.js', 'extractor/vendor/transformers.min.js', 'extractor/vendor/notes-worker.js'];
 
