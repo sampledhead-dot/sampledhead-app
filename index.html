@@ -792,8 +792,8 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
       <div class="bpre" id="bpre"></div>
       <div class="note" style="margin-top:6px">Bajos reales (grabaciones de bajo de verdad):</div>
       <div class="bpre" id="breal"></div>
-      <div class="note" style="margin-top:6px" id="bombNote">Bajos reales OMB2:</div>
-      <div class="bpre" id="bomb"></div><input type="file" id="bombFile" accept=".zip,application/zip" hidden>
+      <div class="note" style="margin-top:6px">Bajos reales OMB2 (bajo eléctrico grabado: púa, dedo, apagado, sub…):</div>
+      <div class="bpre" id="bomb"></div>
       <canvas id="bscope" class="bcv" aria-label="Osciloscopio del bajo"></canvas>
     </div>
     <div class="bsec bhonly" id="bhsec"><div class="bt">BassHead · ajustes</div><div class="bhk" id="bhk"></div></div>
@@ -1166,7 +1166,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
 </details>
 <details><summary>17. Bajo</summary>
 <p>Sintetizador de bajo monofónico de 16 pads, con kits y exportaciones propios.</p>
-<ul><li><b>BassHead</b> (de serie): cuatro bajos redondos (Moog, Rhodes, Reese y FM) con 12 presets y sus ajustes (tono, carácter, decay, glide, modo One shot/Gate, saturación, compresión, wah por nota o al tempo, sub, volumen). Es el mismo motor que el plugin de la MPC Sample (Melodee), el VST3/AU y la web de BassHead. Los presets del sintetizador clásico y los bajos reales siguen debajo.</li><li><b>Bajos reales OMB2</b>: 8 bajos eléctricos grabados (púa larga, brillante y corta, dedo, medio, apagado, sub y sub apagado). No van en la app: se cargan una vez con «＋ Añadir bajos reales OMB2 (.zip)…» desde el zip «SampledHead-BajoReal-OMB2.zip» y quedan guardados en ese aparato. Suenan en los pads, el generador, el Looper y todas las exportaciones del bajo.</li><li><b>Monofónico</b>: glide entre notas pulsadas.</li><li><b>Presets</b>: Redondo, Cálido, Apagado, Sub suave, Profundo, Polvo, Terciopelo, Tape y los electrónicos (Sub 808, Sub largo, 808 caída, Analógico, Reese, Pluck, Acid, Fuzz, FM, Wobble, Sucio).</li><li><b>Calidez</b> oscurece y suma graves; <b>Tape</b> es una saturación suave de cinta; <b>Variación</b> cambia un poco volumen y afinación en cada nota.</li><li><b>OSC 1</b>, <b>OSC 2</b> (con Detune) y <b>SUB</b>, cuatro formas de onda.</li><li><b>Filtro</b>: punto de la gráfica (corte y resonancia), Env y Decay. <b>Volumen</b>: envolvente de tres puntos. Drive, Glide y Vol.</li><li><b>Raíz, octava y escala</b>: desplegables; los pads suben por la escala.</li><li><b>Kits</b>: Guardar, Cargar, Borrar.</li><li><b>Exportar</b>: duración (¼ s a 2 tiempos) y WAV, Koala, Ableton, MPC, SP-404A, SP-404MK2.</li></ul>
+<ul><li><b>BassHead</b> (de serie): cuatro bajos redondos (Moog, Rhodes, Reese y FM) con 12 presets y sus ajustes (tono, carácter, decay, glide, modo One shot/Gate, saturación, compresión, wah por nota o al tempo, sub, volumen). Es el mismo motor que el plugin de la MPC Sample (Melodee), el VST3/AU y la web de BassHead. Los presets del sintetizador clásico y los bajos reales siguen debajo.</li><li><b>Bajos reales OMB2</b>: 8 bajos eléctricos grabados (púa larga, brillante y corta, dedo, medio, apagado, sub y sub apagado), de Do1 a Sol3. Suenan en los pads, el generador, el Looper y todas las exportaciones del bajo.</li><li><b>Monofónico</b>: glide entre notas pulsadas.</li><li><b>Presets</b>: Redondo, Cálido, Apagado, Sub suave, Profundo, Polvo, Terciopelo, Tape y los electrónicos (Sub 808, Sub largo, 808 caída, Analógico, Reese, Pluck, Acid, Fuzz, FM, Wobble, Sucio).</li><li><b>Calidez</b> oscurece y suma graves; <b>Tape</b> es una saturación suave de cinta; <b>Variación</b> cambia un poco volumen y afinación en cada nota.</li><li><b>OSC 1</b>, <b>OSC 2</b> (con Detune) y <b>SUB</b>, cuatro formas de onda.</li><li><b>Filtro</b>: punto de la gráfica (corte y resonancia), Env y Decay. <b>Volumen</b>: envolvente de tres puntos. Drive, Glide y Vol.</li><li><b>Raíz, octava y escala</b>: desplegables; los pads suben por la escala.</li><li><b>Kits</b>: Guardar, Cargar, Borrar.</li><li><b>Exportar</b>: duración (¼ s a 2 tiempos) y WAV, Koala, Ableton, MPC, SP-404A, SP-404MK2.</li></ul>
 </details>
 <details><summary>18. Teclas</summary>
 <p>Piano eléctrico polifónico; cada pad toca el acorde de un grado de la escala. Kits y exportaciones propios.</p>
@@ -1468,7 +1468,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
 </details>
 <details><summary>17. Bass</summary>
 <p>Monophonic bass synth with 16 pads, with its own kits and exports.</p>
-<ul><li><b>BassHead</b> (default): four round basses (Moog, Rhodes, Reese and FM) with 12 presets and their settings (tone, character, decay, glide, One shot/Gate, saturation, compression, per-note or tempo wah, sub, volume). Same engine as the MPC Sample (Melodee) plugin, the VST3/AU and the BassHead web app. The classic synth presets and real basses are still below.</li><li><b>OMB2 real basses</b>: 8 recorded electric basses. Not bundled with the app: load them once with «＋ Añadir bajos reales OMB2 (.zip)…» from the «SampledHead-BajoReal-OMB2.zip» file; they stay on that device.</li><li><b>Monophonic</b>: glide between held notes.</li><li><b>Presets</b>: Round, Warm, Muted, Soft sub, Deep, Dust, Velvet, Tape and the electronic ones (Sub 808, Long sub, 808 fall, Analog, Reese, Pluck, Acid, Fuzz, FM, Wobble, Dirty).</li><li><b>Warmth</b> darkens and adds low end; <b>Tape</b> is a soft tape-style saturation; <b>Variation</b> slightly changes volume and pitch on every note.</li><li><b>OSC 1</b>, <b>OSC 2</b> (with Detune) and <b>SUB</b>, four waveforms.</li><li><b>Filter</b>: graph point (cutoff and resonance), Env and Decay. <b>Volume</b>: three-point envelope. Drive, Glide and Vol.</li><li><b>Root, octave and scale</b>: dropdowns; pads climb the scale.</li><li><b>Kits</b>: Save, Load, Delete.</li><li><b>Export</b>: length (¼ s to 2 beats) and WAV, Koala, Ableton, MPC, SP-404A, SP-404MK2.</li></ul>
+<ul><li><b>BassHead</b> (default): four round basses (Moog, Rhodes, Reese and FM) with 12 presets and their settings (tone, character, decay, glide, One shot/Gate, saturation, compression, per-note or tempo wah, sub, volume). Same engine as the MPC Sample (Melodee) plugin, the VST3/AU and the BassHead web app. The classic synth presets and real basses are still below.</li><li><b>OMB2 real basses</b>: 8 recorded electric basses (pick, finger, muted, sub…), C1–G3. They play on the pads, generator, Looper and every bass export.</li><li><b>Monophonic</b>: glide between held notes.</li><li><b>Presets</b>: Round, Warm, Muted, Soft sub, Deep, Dust, Velvet, Tape and the electronic ones (Sub 808, Long sub, 808 fall, Analog, Reese, Pluck, Acid, Fuzz, FM, Wobble, Dirty).</li><li><b>Warmth</b> darkens and adds low end; <b>Tape</b> is a soft tape-style saturation; <b>Variation</b> slightly changes volume and pitch on every note.</li><li><b>OSC 1</b>, <b>OSC 2</b> (with Detune) and <b>SUB</b>, four waveforms.</li><li><b>Filter</b>: graph point (cutoff and resonance), Env and Decay. <b>Volume</b>: three-point envelope. Drive, Glide and Vol.</li><li><b>Root, octave and scale</b>: dropdowns; pads climb the scale.</li><li><b>Kits</b>: Save, Load, Delete.</li><li><b>Export</b>: length (¼ s to 2 beats) and WAV, Koala, Ableton, MPC, SP-404A, SP-404MK2.</li></ul>
 </details>
 <details><summary>18. Keys</summary>
 <p>Polyphonic electric piano; each pad plays the chord of a scale degree. Own kits and exports.</p>
@@ -3589,7 +3589,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.68';
+const APP_VERSION='26.12.69';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -3662,14 +3662,15 @@ const bHz=m=>440*Math.pow(2,(m-69)/12);
 const BREAL=[['finger','Eléctrico (dedos)','electric_bass_finger'],['pick','Eléctrico (púa)','electric_bass_pick'],['fretless','Sin trastes','fretless_bass'],['slap','Slap','slap_bass_1'],['upright','Contrabajo','acoustic_bass']];
 const BREAL_P={l1:0,l2:0,ls:0,cut:9000,res:0,fenv:0,a:.002,d:2,s:1,r:.12,drv:0,tape:0,warm:0,vr:.12,gl:0,vol:1,pd:0,fm:0,lfo:0};
 const bSmp={},bSmpLd={};
-/* 26.12.67: bajos reales OMB2 (Samsara Cycle Audio). Los sonidos son de terceros y NO van en este repositorio público: el usuario
-   carga una vez el zip «SampledHead-BajoReal-OMB2.zip» (pack.json + MP3 por nota) y se guarda en IndexedDB («sh-bajos», almacén «inst»:
-   {id, name, desc, pack, notes:{midi: bytes MP3}}). Aparecen como bajos reales más (BREAL con origen 'db'). */
-const BOMB=[];                                   // [id, nombre, desc] de los instrumentos OMB2 guardados
-const bSmpGain={};                               // ganancia de la muestra (las de OMB2 vienen ~10 dB más fuertes que las GM)
-const bajosDB=window.indexedDB?openStores('sh-bajos',[['inst',{keyPath:'id'}]]):Promise.reject(new Error('sin IndexedDB'));bajosDB.catch(()=>{});
-async function bajosDo(mode,fn){const d=await bajosDB;return new Promise((ok,ko)=>{const tx=d.transaction('inst',mode),st=tx.objectStore('inst');let r;try{r=fn(st)}catch(e){ko(e);return}
-  tx.oncomplete=()=>ok(r&&'result' in r?r.result:r);tx.onerror=()=>ko(tx.error);tx.onabort=()=>ko(tx.error||new Error('cancelado'))})}
+/* 26.12.69: bajos reales OMB2 (Samsara Cycle Audio), incluidos en la app (decisión del usuario del 17-12-2026; en 26.12.67 se
+   cargaban desde un zip): bajos/omb2/pack.json (formato «sampledhead-bajos» v1) + un MP3 por nota (MIDI 24–55). Se cargan al
+   elegirlos, como los GM. Vienen ~10 dB más fuertes que los GM: ganancia 0,5. */
+const BOMB=[];                                   // [id, nombre, desc] de los bajos OMB2
+const bSmpGain={};
+let bOmbPack=null;
+function bOmbLoad(){return bOmbPack||(bOmbPack=fetch('bajos/omb2/pack.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+  .then(P=>{BOMB.length=0;P.instrumentos.forEach(I=>BOMB.push([I.id,I.name,I.desc||'']));return P}).catch(e=>{bOmbPack=null;console.warn('bajos OMB2: '+e.message);return null}))}
+try{indexedDB.deleteDatabase('sh-bajos')}catch{}   // la copia que guardaba la 26.12.67 (ya no hace falta)
 /* quita el silencio del principio que deja el codificador MP3 (sin tocar el ataque) */
 function bTrimLead(buf){
   const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));
@@ -3681,25 +3682,14 @@ function bTrimLead(buf){
 function bSmpEnsure(id){
   if(!id||bSmp[id]||bSmpLd[id])return bSmpLd[id]||Promise.resolve(bSmp[id]);
   const r=BREAL.find(x=>x[0]===id),om=!r&&/^omb2-/.test(id);if(!r&&!om)return Promise.resolve(null);
-  const get=om?bajosDo('readonly',st=>st.get(id)).then(x=>{if(!x)throw new Error('falta cargar el zip de bajos reales OMB2 en este aparato');
-      return Promise.all(Object.keys(x.notes).map(async m=>({m:+m,buf:bTrimLead(await ctx.decodeAudioData(x.notes[m].slice().buffer))})))})
+  const get=om?bOmbLoad().then(P=>{const I=P&&P.instrumentos.find(x=>x.id===id);if(!I)throw new Error('no está en bajos/omb2');
+      return Promise.all(Object.keys(I.notas).map(async m=>{const r=await fetch('bajos/omb2/'+I.notas[m]);if(!r.ok)throw new Error('HTTP '+r.status);return {m:+m,buf:bTrimLead(await ctx.decodeAudioData(await r.arrayBuffer()))}}))})
     :fetch('bajos/'+r[2]+'.json').then(x=>{if(!x.ok)throw new Error('HTTP '+x.status);return x.json()}).then(async j=>{
       const L=[];for(const m in j.notes){const u=Uint8Array.from(atob(j.notes[m]),ch=>ch.charCodeAt(0));L.push({m:+m,buf:await ctx.decodeAudioData(u.buffer)})}return L});
   bSmpLd[id]=get.then(L=>{L.sort((a,b)=>a.m-b.m);bSmp[id]=L;if(om)bSmpGain[id]=.5;delete bSmpLd[id];return L})
     .catch(e=>{delete bSmpLd[id];status('No se pudo cargar el bajo real ('+e.message+'): suena el sintetizador');return null});
   return bSmpLd[id];
 }
-/* lee el zip de OMB2 y guarda sus instrumentos (sustituye los que ya hubiera con el mismo id) */
-async function bajosImport(file){
-  const z=await unzip(await file.arrayBuffer()),names=Object.keys(z),pj=names.find(n=>/(^|\/)pack\.json$/.test(n));
-  if(!pj)throw new Error('este zip no es un paquete de bajos de Sampled Head (falta pack.json)');
-  const base=pj.slice(0,-9),P=JSON.parse(new TextDecoder().decode(z[pj]));
-  if(P.format!=='sampledhead-bajos'||!Array.isArray(P.instrumentos))throw new Error('pack.json no es de bajos de Sampled Head');
-  let n=0;for(const [k,I] of P.instrumentos.entries()){const notes={};for(const m in I.notas){const f=z[base+I.notas[m]];if(f)notes[m]=f.slice()}
-    if(!Object.keys(notes).length)continue;await bajosDo('readwrite',st=>st.put({id:I.id,name:I.name,desc:I.desc||'',pack:P.id||'',ord:k,notes}));delete bSmp[I.id];n++}
-  if(!n)throw new Error('el zip no trae notas');return n;
-}
-async function bajosList(){try{const L=await bajosDo('readonly',st=>st.getAll());BOMB.length=0;(L||[]).sort((a,b)=>(a.ord||0)-(b.ord||0)).forEach(x=>BOMB.push([x.id,x.name,x.desc]))}catch(e){console.warn('bajos OMB2: '+e.message)}}
 const bSmpNear=(L,m)=>{let b=L[0];for(const x of L)if(Math.abs(x.m-m)<Math.abs(b.m-m))b=x;return b};
 const bMidi=k=>{const mm=mapNote(BS.map,k,BS.oct);if(mm!=null)return mm;const sc=BSCALES[BS.scale],s=levelSemis(sc.iv)[k];return 12*(BS.oct+1)+BS.root+s};
 /* 1.85: banco de bajo / teclas creado desde el banco del sampler. map[k] = nota MIDI que dio el afinador en el pad k (o null: nota de la escala).
@@ -4116,18 +4106,10 @@ function bassDraw(){
   BPRE.forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{Object.assign(BP,BDEF,v);if(bassP)bassP.silence(ctx.currentTime);bassDraw();status('Sonido: '+n)};pre.appendChild(b)});
   const realBtn=(id,n,tip)=>{const b=document.createElement('button');b.textContent='🎸 '+n;b.dataset.real=id;if(tip)b.title=tip;b.onclick=async()=>{status('Cargando bajo real: '+n+'…');const L=await bSmpEnsure(id);if(!L)return;Object.assign(BP,BDEF,BREAL_P,{smp:id});if(bassP)bassP.silence(ctx.currentTime);bassDraw();status('Sonido: bajo real · '+n)};return b};
   BREAL.forEach(([id,n])=>$('#breal').appendChild(realBtn(id,n)));
-  // 26.12.67: bajos reales OMB2 (los carga el usuario desde su zip; no van en la app)
-  const omb=$('#bomb'),omf=$('#bombFile');
-  window.bombDraw=()=>{omb.replaceChildren();BOMB.forEach(([id,n,d])=>omb.appendChild(realBtn(id,n,d)));
-    const add=document.createElement('button');add.textContent=BOMB.length?'↻ Volver a cargar el zip…':'＋ Añadir bajos reales OMB2 (.zip)…';add.onclick=()=>omf.click();omb.appendChild(add);
-    if(BOMB.length){const q=document.createElement('button');q.textContent='Quitar OMB2';q.onclick=async()=>{if(!confirm('¿Quitar los bajos reales OMB2 de este aparato? Los kits que los usen sonarán con el sintetizador hasta que los vuelvas a cargar.'))return;
-      await bajosDo('readwrite',st=>st.clear());BOMB.forEach(([id])=>delete bSmp[id]);await bajosList();bombDraw();bassDraw();status('Bajos reales OMB2 quitados')};omb.appendChild(q)}
-    $('#bombNote').textContent=BOMB.length?'Bajos reales OMB2 (bajo eléctrico grabado: púa, dedo, apagado, sub…):':'Bajos reales OMB2: 8 bajos eléctricos grabados. Se cargan una vez desde el zip «SampledHead-BajoReal-OMB2.zip» (no van en la app):';
-    bassDraw()};
-  omf.onchange=async()=>{const f=omf.files[0];omf.value='';if(!f)return;status('Cargando bajos reales OMB2…');
-    try{const n=await bajosImport(f);await bajosList();bombDraw();status('Bajos reales OMB2: '+n+' instrumentos guardados en este aparato')}
-    catch(e){status('No se pudo cargar el zip: '+e.message)}};
-  bajosList().then(bombDraw);
+  // 26.12.69: bajos reales OMB2, incluidos en la app
+  const omb=$('#bomb');
+  window.bombDraw=()=>{omb.replaceChildren();BOMB.forEach(([id,n,d])=>omb.appendChild(realBtn(id,n,d)));bassDraw()};
+  bOmbLoad().then(bombDraw);
   bSelR=rootSelect($('#broot'),()=>BS.root,i=>{BS.root=i;bScaleUI()});
   bSelS=scaleSelect($('#bscales'),()=>BS.scale,i=>{BS.scale=i;bScaleUI()});
   $('#boctm').onclick=()=>{BS.oct=Math.max(0,BS.oct-1);bScaleUI()};
