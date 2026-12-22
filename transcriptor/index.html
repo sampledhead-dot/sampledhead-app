@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#d65f00"><title>Transcriptor · Sampled Head</title>
+<link rel="stylesheet" href="transcriptor.css">
+</head><body>
+<div class="wrap">
+  <header><h1>Transcriptor</h1><a class="back" id="back" href="../index.html" hidden>← SampledHead App</a></header>
+  <main>
+    <section id="v-run" role="tabpanel" aria-label="Transcribir">
+      <div class="card">
+        <div class="warn" id="noweb" hidden>Desde el navegador no se puede sacar el audio de un enlace de YouTube. Abre el Transcriptor dentro de la <b>SampledHead App</b> (Android, Windows o Mac) o elige aquí el archivo de audio o vídeo.</div>
+        <label class="t" for="urls">Enlaces, uno por línea</label>
+        <textarea id="urls" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…"></textarea>
+        <div class="row">
+          <button id="paste" type="button">Pegar</button>
+          <button id="pick" type="button">Elegir archivos</button>
+          <input id="file" type="file" accept="audio/*,video/*" multiple hidden>
+        </div>
+        <div class="row">
+          <div><label class="t" for="lang">Idioma del vídeo</label><select id="lang">
+            <option value="en">Inglés</option><option value="es">Español</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option><option value="ru">Ruso</option></select></div>
+          <div><label class="t" for="qual">Calidad</label><select id="qual">
+            <option value="tiny">Rápida (40 MB)</option><option value="base" selected>Normal (80 MB)</option><option value="small">Alta (250 MB, lenta)</option></select></div>
+        </div>
+        <div class="row"><button id="go" class="pri" type="button">Transcribir</button></div>
+        <p class="hint">Todo se hace en tu dispositivo y gratis. El modelo se descarga solo la primera vez. En el móvil, deja la pantalla encendida.</p>
+      </div>
+      <div id="jobs" aria-live="polite"></div>
+    </section>
+    <section id="v-txt" role="tabpanel" aria-label="Textos" hidden>
+      <div class="card" id="bulk" hidden><div class="row" style="margin-top:0"><button id="copyall" type="button">Copiar todos</button><button id="saveall" type="button">Guardar todos (.txt)</button></div></div>
+      <div id="texts"></div>
+    </section>
+  </main>
+  <footer><span id="ver"></span> · Sampled Head<br><button id="rep" type="button">Descargar informe (.txt)</button></footer>
+</div>
+<nav role="tablist"><button role="tab" id="t-run" aria-selected="true" type="button">Transcribir</button><button role="tab" id="t-txt" aria-selected="false" type="button">Textos</button></nav>
+<div id="toast" role="status" hidden></div>
+<script src="../sh-core.js"></script>
+<script src="transcriptor.js"></script>
+</body></html>

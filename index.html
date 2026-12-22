@@ -3589,7 +3589,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.77';
+const APP_VERSION='26.12.78';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -9439,6 +9439,7 @@ try{if(LANG==='en')i18nWalk(document.body)}catch{}}
     apps:{extra:[
       {icon:'➜',click:'#shsend',label:T('Enviar el pad a otra app…','Send the pad to another app…')},
       {icon:'⬅',click:'#shinbox',label:T('Recibido de otras apps','Received from other apps')},
+      {icon:'📝',run:()=>{location.href='transcriptor/index.html'},label:T('Transcriptor: pasar un vídeo o audio a texto','Transcriber: turn a video or audio into text')},
       {title:T('Editor y CrazyHead','Editor and CrazyHead')},
       {icon:'➜',click:'#toed'},{icon:'⬅',click:'#fromed'},{icon:'➜',click:'#tocrz'},{icon:'⬅',click:'#fromcrz'}
     ]},
