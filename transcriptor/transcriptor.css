@@ -35,3 +35,7 @@ footer button{min-height:44px;background:transparent;border:0;text-decoration:un
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;z-index:9;max-width:92vw}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+.chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;margin-top:12px;cursor:pointer}
+.chk input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--ink)}
+.chk small{display:block;font-size:13px;color:var(--soft)}
+#gpuwarn{margin:10px 0 0}

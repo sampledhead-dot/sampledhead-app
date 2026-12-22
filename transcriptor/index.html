@@ -21,6 +21,8 @@
           <div><label class="t" for="qual">Calidad</label><select id="qual">
             <option value="tiny">Rápida (40 MB)</option><option value="base" selected>Normal (80 MB)</option><option value="small">Alta (250 MB, lenta)</option></select></div>
         </div>
+        <label class="chk" id="gpurow" hidden><input id="gpu" type="checkbox"><span><b>Usar la gráfica (experimental)</b><small>Puede ir más rápido. Descarga otra versión del modelo, unos 200 MB en calidad Normal. Si falla, sigue sola en modo normal.</small></span></label>
+        <div class="warn" id="gpuwarn" hidden></div>
         <div class="row"><button id="go" class="pri" type="button">Transcribir</button></div>
         <p class="hint">Todo se hace en tu dispositivo y gratis. El modelo se descarga solo la primera vez. En el móvil, deja la pantalla encendida.</p>
       </div>

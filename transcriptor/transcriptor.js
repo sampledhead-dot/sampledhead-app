@@ -3,13 +3,13 @@
    En la web normal solo valen archivos: YouTube no deja leer su audio desde otra página. */
 (function () {
   'use strict';
-  const VERSION = '26.12.78', VER = VERSION, SR = 16000, $ = s => document.querySelector(s), R = window.SH.report, KEY = 'transcriptor.textos', PREF = 'transcriptor.ajustes';
+  const VERSION = '26.12.79', VER = VERSION, SR = 16000, $ = s => document.querySelector(s), R = window.SH.report, KEY = 'transcriptor.textos', PREF = 'transcriptor.ajustes', GPUK = 'transcriptor.grafica';
   const MODELS = { tiny: 'onnx-community/whisper-tiny', base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
   const LANG = { en: 'inglés', es: 'español', fr: 'francés', de: 'alemán', it: 'italiano', pt: 'portugués', ru: 'ruso' };
   const S = { queue: [], busy: false, now: null, gpu: false, worker: null, wait: null, seq: 0, lock: null };
 
   R.install({ me: 'Transcriptor', version: VER, auto: true, options: () => ({
-    idioma: $('#lang').value, calidad: $('#qual').value, webgpu: S.gpu, origen_enlaces: SH.media.where(), textos_guardados: texts.length,
+    idioma: $('#lang').value, calidad: $('#qual').value, grafica: S.gpu ? (S.useGpu ? 'activada' : 'disponible, sin activar') : 'no disponible', grafica_fallo: S.gpuFail || null, origen_enlaces: SH.media.where(), textos_guardados: texts.length,
     actual: S.now && { nombre: S.now.name, enlace: S.now.url || null, archivo: S.now.info || null, etapa: S.now.stage, progreso: S.now.frac, segundos_audio: S.now.secs || null, trozos: S.now.parts || null, frases_hechas: S.now.segs.length }
   }) });
 
@@ -17,7 +17,7 @@
   let texts = []; try { texts = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { }
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(texts)); } catch (e) { toast('No queda sitio para guardar: borra textos antiguos'); } }
   try { const p = JSON.parse(localStorage.getItem(PREF) || '{}'); if (LANG[p.lang]) $('#lang').value = p.lang; if (MODELS[p.qual]) $('#qual').value = p.qual; } catch (e) { }
-  const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify({ lang: $('#lang').value, qual: $('#qual').value })); } catch (e) { } };
+  const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify({ lang: $('#lang').value, qual: $('#qual').value, gpu: S.gpu ? S.useGpu : undefined })); } catch (e) { } };
 
   /* ---------- utilidades ---------- */
   let tt; function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 2600); }
@@ -91,7 +91,22 @@
   }
   function kill() { if (S.worker) { S.worker.terminate(); S.worker = null; } }
   const ask = (msg, tr, prog) => new Promise((ok, no) => { const w = worker(); S.wait = { ok, no, prog }; w.postMessage(msg, tr || []); });
-  async function hasGpu() { try { return !!(navigator.gpu && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && await navigator.gpu.requestAdapter()); } catch (e) { return false; } }
+  async function hasGpu() { try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (e) { return false; } }
+  /* La gráfica: en ordenador va activada; en el móvil la activa la persona. La marca GPUK se pone antes de usarla y se quita al
+     terminar un trozo: si al abrir sigue puesta, es que la app se cerró en ese momento y se deja desactivada. */
+  const mark = on => { try { if (on) localStorage.setItem(GPUK, '1'); else localStorage.removeItem(GPUK); } catch (e) { } };
+  function gpuUi(msg) { $('#gpurow').hidden = !S.gpu; $('#gpu').checked = S.useGpu; if (msg != null) { $('#gpuwarn').textContent = msg; $('#gpuwarn').hidden = !msg; } }
+  function gpuOff(why) { S.gpuFail = why; S.useGpu = false; mark(false); kill(); savePref(); R.step('Gráfica desactivada: ' + why); gpuUi('La gráfica no ha funcionado en este dispositivo (' + why + '). Se sigue en modo normal.'); }
+  async function initGpu() {
+    S.gpu = await hasGpu(); let p = {}, crash = false; try { p = JSON.parse(localStorage.getItem(PREF) || '{}'); crash = !!localStorage.getItem(GPUK); } catch (e) { }
+    S.useGpu = S.gpu && (p.gpu != null ? p.gpu : !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent));
+    if (crash) { S.useGpu = false; S.gpuFail = 'la app se cerró al usarla'; mark(false); savePref(); }
+    gpuUi(crash && S.gpu ? 'La última vez la app se cerró al usar la gráfica, así que está desactivada.' : '');
+    R.step('Arranque · enlaces: ' + SH.media.where() + ' · gráfica: ' + (S.gpu ? (S.useGpu ? 'activada' : 'disponible') : 'no'));
+  }
+  const limit = (pr, ms, why) => { let t; return Promise.race([pr, new Promise((_, no) => { t = setTimeout(() => { S.wait = null; no(new Error(why)); }, ms); })]).finally(() => clearTimeout(t)); };
+  /* algunas gráficas de móvil calculan mal y Whisper suelta signos o la misma sílaba sin parar */
+  const garbage = t => t.length > 12 && ((t.match(/\p{L}/gu) || []).length < t.length * 0.4 || /(.{1,6}?)\1{11,}/u.test(t));
 
   /* ---------- cola ---------- */
   class Stop extends Error { }
@@ -120,34 +135,45 @@
     R.step('Audio de ' + mmss(j.secs) + ' en ' + list.length + ' trozos');
     show(j, 'Cargando Whisper…', 0.16);
     const load = dev => ask({ type: 'load', model: MODELS[j.qual], device: dev }, null, m => show(j, 'Descargando Whisper (solo la primera vez): ' + Math.round(m.loaded / 1e6) + ' de ' + Math.round(m.total / 1e6) + ' MB', 0.16 + 0.09 * m.loaded / m.total));
-    try { await load(S.gpu ? 'webgpu' : 'wasm'); }
-    catch (e) { if (e instanceof Stop || !S.gpu) throw e; R.step('WebGPU falló, se usa el procesador: ' + e.message); S.gpu = false; kill(); await load('wasm'); }
-    alive(); const t0 = Date.now(); let done = 0;
+    let dev = S.gpu && S.useGpu ? 'webgpu' : 'wasm';
+    const back = async e => { if (e instanceof Stop || j.stop || dev === 'wasm') throw e; gpuOff(String(e && e.message || e).slice(0, 90)); dev = 'wasm'; show(j, 'Pasando al modo normal…'); await load(dev); };
+    if (dev === 'webgpu') mark(true);
+    try { await load(dev); } catch (e) { await back(e); }
+    alive(); const t0 = Date.now(); let done = 0, first = true;
     for (const [p, q] of list) {
       alive(); const left = done ? (Date.now() - t0) / done * (a.length - p) / 1000 : 0;
       show(j, 'Transcribiendo ' + mmss(p / SR) + ' de ' + mmss(j.secs) + (left ? ' · quedan unos ' + (left < 60 ? Math.ceil(left) + ' s' : Math.ceil(left / 60) + ' min') : ''), 0.25 + 0.75 * p / a.length);
       const c = a.slice(p, q);
       if (rms(c) > 0.0015) {
-        const m = await ask({ type: 'chunk', audio: c, language: j.lang }, [c.buffer]); alive();
+        let m; const go = x => ask({ type: 'chunk', audio: x, language: j.lang }, [x.buffer]);
+        if (dev === 'webgpu') {
+          try {
+            mark(true); m = await limit(go(c), first ? 180000 : 90000, 'tardaba demasiado');
+            if (garbage(m.segs.map(s => s.t).join(' '))) throw new Error('devolvía texto sin sentido');
+            mark(false);
+          } catch (e) { await back(e); alive(); m = await go(a.slice(p, q)); }
+        } else m = await go(c);
+        first = false; alive();
         clean(j.segs, m.segs.map(s => ({ s: p / SR + s.s, t: s.t })));
         j.live.textContent = j.segs.slice(-6).map(s => s.t).join(' '); j.live.scrollTop = 1e6;
       }
       done += q - p;
     }
     if (!j.segs.length) throw new Error('No se ha encontrado voz en el audio');
-    R.step('Hecho en ' + mmss((Date.now() - t0) / 1000));
+    j.took = (Date.now() - t0) / 1000; j.dev = dev === 'webgpu' ? 'gráfica' : 'procesador';
+    R.step('Hecho en ' + mmss(j.took) + ' con ' + j.dev + ' (' + (j.secs / j.took).toFixed(1) + '× tiempo real, Whisper ' + j.qual + ')');
   }
   function store(j, partial) {
     const x = { id: Date.now() + '-' + j.id, name: j.name + (partial ? ' (incompleto)' : ''), url: j.url || '', secs: j.secs || 0, lang: j.lang, model: j.qual, ts: Date.now(), text: paragraphs(j.segs) };
     texts.unshift(x); keep(); draw(); return x;
   }
   async function pump() {
-    if (S.busy) return; S.busy = true; awake(true);
+    if (S.busy) return; S.busy = true; awake(true); await S.ready;
     while (S.queue.length) {
       const j = S.now = S.queue.shift();
       try {
         R.step('Empieza: ' + (j.url || j.name)); await run(j); const x = store(j);
-        show(j, 'Listo · ' + mmss(j.secs), 1); j.el.classList.add('ok'); j.live.textContent = '';
+        show(j, 'Listo · ' + mmss(j.secs) + ' · transcrito en ' + mmss(j.took) + ' con ' + j.dev, 1); j.el.classList.add('ok'); j.live.textContent = '';
         j.row.replaceChildren(btn('Copiar', () => copy(full(x)), 'pri'), btn('Ver texto', () => tab('txt')));
       } catch (e) {
         const part = j.segs.length > 0, at = j.stage; if (part) store(j, true);
@@ -158,7 +184,7 @@
           j.row.replaceChildren(btn('Reintentar', () => { j.el.remove(); addJob({ name: j.name, url: j.url, file: j.file, info: j.info }); pump(); }));
         }
       }
-      S.now = null;
+      mark(false); S.now = null;
     }
     S.busy = false; awake(false);
   }
@@ -183,6 +209,7 @@
 
   $('#t-run').onclick = () => tab('run'); $('#t-txt').onclick = () => tab('txt');
   $('#lang').onchange = $('#qual').onchange = savePref;
+  $('#gpu').onchange = () => { S.useGpu = $('#gpu').checked; S.gpuFail = null; gpuUi(''); savePref(); };
   $('#rep').onclick = () => R.download('informe manual');
   $('#copyall').onclick = () => copy(allText()); $('#saveall').onclick = () => save(allText(), 'transcripciones.txt');
   $('#paste').onclick = async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (t) { const u = $('#urls'); u.value = (u.value.trim() ? u.value.trim() + '\n' : '') + t; } } catch (e) { $('#urls').focus(); toast('Mantén pulsado el cuadro y elige Pegar'); } };
@@ -197,7 +224,7 @@
   };
   $('#noweb').hidden = SH.media.can(); $('#back').hidden = !!window.TX_WORKER;
   const q = new URLSearchParams(location.search).get('url'); if (q) $('#urls').value = q;
-  hasGpu().then(g => { S.gpu = g; R.step('Arranque · enlaces: ' + SH.media.where() + ' · WebGPU: ' + g); });
+  S.ready = initGpu();
   draw();
   $('#ver').textContent = 'Transcriptor v' + VER;
   window.TX = { S, texts: () => texts, cuts, clean };
