@@ -24,8 +24,17 @@
         <div class="warn" id="gpuwarn" hidden></div>
         <div class="row"><button id="go" class="pri" type="button">Transcribir</button></div>
         <div class="warn" id="bat" hidden>Para que Android no pare la transcripción con la pantalla apagada, quítale el ahorro de batería. <button id="batgo" type="button">Permitir</button></div>
-        <p class="hint">Todo se hace en tu dispositivo y gratis. El modelo se descarga solo la primera vez. La lista se guarda: si la app se cierra, sigue por donde iba al volver a entrar aquí.</p>
+        <p class="hint">Todo se hace en tu dispositivo y gratis. El modelo se descarga solo la primera vez. La lista y los audios bajados se guardan: si la app se cierra o algo falla, sigue por donde iba sin bajar el audio otra vez. Cada audio se borra al terminar su texto.</p>
       </div>
+      <details class="card" id="mv">
+        <summary>Llevar la lista a otro dispositivo</summary>
+        <p class="meta" id="mvinfo"></p>
+        <div class="row"><button id="mvget" type="button" hidden>Bajar los audios que faltan</button></div>
+        <div class="row"><button id="mvfull" class="pri" type="button" hidden>Guardar lista con audios</button><button id="mvlist" type="button" hidden>Guardar solo la lista</button></div>
+        <div class="row"><button id="mvopen" type="button">Abrir una lista</button><button id="mvclear" type="button" hidden></button><input id="mvfile" type="file" accept=".shlista" multiple hidden></div>
+        <p class="warn" id="mvmsg" role="status" hidden></p>
+        <p class="hint">La lista lleva lo ya transcrito y sigue por donde iba. Con audios, el otro dispositivo no tiene que bajar nada.</p>
+      </details>
       <div id="jobs" aria-live="polite"></div>
     </section>
     <section id="v-txt" role="tabpanel" aria-label="Textos" hidden>

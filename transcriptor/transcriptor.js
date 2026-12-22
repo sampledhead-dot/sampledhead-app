@@ -3,7 +3,7 @@
    En la web normal solo valen archivos: YouTube no deja leer su audio desde otra página. */
 (function () {
   'use strict';
-  const VERSION = '26.12.84', VER = VERSION, SR = 16000, $ = s => document.querySelector(s), R = window.SH.report, KEY = 'transcriptor.textos', PREF = 'transcriptor.ajustes', GPUK = 'transcriptor.grafica', COLA = 'transcriptor.cola';
+  const VERSION = '26.12.84.1', VER = VERSION, SR = 16000, $ = s => document.querySelector(s), R = window.SH.report, KEY = 'transcriptor.textos', PREF = 'transcriptor.ajustes', GPUK = 'transcriptor.grafica', COLA = 'transcriptor.cola';
   const MODELS = { tiny: 'onnx-community/whisper-tiny', base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
   /* idiomas de la lista; al detectar valen los 100 de Whisper (nombre en español del propio navegador) */
   const LIST = ['ar', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'eu', 'fi', 'fr', 'gl', 'he', 'hi', 'hu', 'is', 'it', 'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'];
@@ -15,7 +15,7 @@
   const S = { all: [], own: false, queue: [], busy: false, now: null, gpu: false, worker: null, wait: null, seq: 0, lock: null };
 
   R.install({ me: 'Transcriptor', version: VER, auto: true, options: () => ({
-    idioma: $('#lang').value, calidad: $('#qual').value, grafica: S.gpu ? (S.useGpu ? 'activada' : 'disponible, sin activar') : 'no disponible', grafica_fallo: S.gpuFail || null, origen_enlaces: SH.media.where(), textos_guardados: texts.length, pendientes: S.all.length, lista_guardada: S.own, segundo_plano: W.kind(),
+    idioma: $('#lang').value, calidad: $('#qual').value, grafica: S.gpu ? (S.useGpu ? 'activada' : 'disponible, sin activar') : 'no disponible', grafica_fallo: S.gpuFail || null, origen_enlaces: SH.media.where(), textos_guardados: texts.length, pendientes: S.all.length, lista_guardada: S.own, audios_guardados: S.all.filter(j => j.aud).length, segundo_plano: W.kind(),
     idioma_detectado: S.det || null,
     actual: S.now && { nombre: S.now.name, enlace: S.now.url || null, archivo: S.now.info || null, etapa: S.now.stage, progreso: S.now.frac, segundos_audio: S.now.secs || null, trozos: S.now.parts || null, frases_hechas: S.now.segs.length, retomado_en: S.now.from || null, intentos: S.now.tries }
   }) });
@@ -135,19 +135,47 @@
   }
 
   /* ---------- lista guardada ----------
+     El audio bajado de cada enlace se guarda en IndexedDB (clave k + '|a') hasta que su texto está terminado: ni un cierre ni un fallo
+     obligan a bajarlo otra vez.
      La lista vive en localStorage (COLA) con lo ya transcrito de cada vídeo; los archivos elegidos, en IndexedDB. Si la app se cierra,
      al volver a entrar se retoma por el último trozo hecho. Solo escribe una ventana a la vez (navigator.locks). */
   let full1 = false;
   function saveQ() {
     if (!S.own || S.restoring) return;
-    const l = S.all.map(j => ({ k: j.k, name: j.name, url: j.url, file: !!j.file, info: j.info, lang: j.auto ? 'auto' : j.lang, got: j.auto && j.got ? j.lang : undefined, doubt: j.doubt, note: j.note.textContent || undefined, qual: j.qual, tries: j.tries, err: j.err, pos: j.pos || undefined, len: j.len || undefined, secs: j.secs, segs: j.segs, ms: j.ms || undefined, part: j.part, frac: j.frac }));
+    const l = S.all.map(j => ({ k: j.k, name: j.name, url: j.url, file: !!j.file, info: j.info, lang: j.auto ? 'auto' : j.lang, got: j.auto && j.got ? j.lang : undefined, doubt: j.doubt, note: j.note.textContent || undefined, qual: j.qual, tries: j.tries, err: j.err, aud: j.aud, pos: j.pos || undefined, len: j.len || undefined, secs: j.secs, segs: j.segs, ms: j.ms || undefined, part: j.part, frac: j.frac }));
     try { if (l.length) localStorage.setItem(COLA, JSON.stringify(l)); else localStorage.removeItem(COLA); full1 = false; } catch (e) { if (!full1) { full1 = true; toast('No queda sitio para guardar la lista: borra textos antiguos'); } }
   }
   const fdb = () => new Promise((ok, no) => { const q = indexedDB.open('transcriptor-archivos'); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
   async function fdo(mode, f) { const db = await fdb(); try { return await new Promise((ok, no) => { const tx = db.transaction('f', mode), q = f(tx.objectStore('f')); tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => no(tx.error); }); } finally { db.close(); } }
   const fput = j => fdo('readwrite', s => s.put(j.file, j.k)).catch(e => { R.step('El archivo no cabe en la copia: ' + (e && e.message)); });
   const fdel = k => fdo('readwrite', s => s.delete(k)).catch(() => { });
-  function drop(j) { S.all = S.all.filter(x => x !== j); S.queue = S.queue.filter(x => x !== j); saveQ(); if (j.file) fdel(j.k); }
+  function drop(j) { S.all = S.all.filter(x => x !== j); S.queue = S.queue.filter(x => x !== j); saveQ(); if (j.file) fdel(j.k); if (j.aud) fdel(j.k + '|a'); mv(); }
+  const mb = n => n < 1e6 ? Math.max(1, Math.round(n / 1000)) + ' KB' : (n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace('.', ',') + ' MB';
+  function sav(j) { j.sv.textContent = j.aud ? 'Audio guardado en este dispositivo (' + mb(j.aud.size) + ')' : ''; j.sv.hidden = !j.aud; mv(); }
+  let noRoom = false;
+  async function aput(j, blob, name, ext) {   // solo la ventana que lleva la lista: si no, nadie lo borraría después
+    if (!S.own || !S.all.includes(j)) return;
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+      await fdo('readwrite', s => s.put(blob, j.k + '|a')); if (!S.all.includes(j)) { fdel(j.k + '|a'); return; }
+      j.aud = { name, ext, size: blob.size }; saveQ(); sav(j);
+    } catch (e) { R.step('Audio sin guardar: ' + (e && e.message || e)); if (!noRoom) { noRoom = true; toast('No queda sitio para guardar los audios: si se corta, habrá que bajarlos otra vez'); } }
+  }
+  /* audio de un enlace: el guardado o, si no hay, se baja y se guarda. Una sola descarga por vídeo aunque la pidan dos a la vez */
+  async function audioOf(j, prog) {
+    if (j.aud) {
+      let b = null; try { b = await fdo('readonly', s => s.get(j.k + '|a')); } catch (e) { }
+      if (b && b.size === j.aud.size) { R.step('Audio ya guardado: no se baja otra vez'); return { data: await b.arrayBuffer(), name: j.aud.name, ext: j.aud.ext, saved: true }; }
+      j.aud = undefined; sav(j);
+    }
+    j.dlp = prog || j.dlp;
+    if (!j.dl) j.dl = (async () => {
+      const r = await SH.media.fromUrl(j.url, p => { if (j.dlp) j.dlp(p); });
+      j.name = r.name || j.name; j.h.textContent = j.name; j.info = { nombre: r.name, tamaño: r.data.byteLength, tipo: r.ext };
+      await aput(j, new Blob([r.data]), r.name, r.ext); return r;
+    })().finally(() => { j.dl = null; j.dlp = null; });
+    return j.dl;
+  }
   function claim(fn) {   // la lista es de la primera ventana; si hay otra abierta, esta la hereda cuando se cierre
     let done = false; const go = () => { if (!done) { done = true; S.own = true; fn(); } };
     try { if (!navigator.locks) return go(); navigator.locks.request('transcriptor.cola', () => { go(); return new Promise(() => { }); }).catch(go); } catch (e) { go(); }
@@ -155,17 +183,18 @@
   }
   async function restore() {
     let l = []; try { l = JSON.parse(localStorage.getItem(COLA) || '[]'); } catch (e) { }
-    let keys = []; try { if (indexedDB.databases ? (await indexedDB.databases()).some(d => d.name === 'transcriptor-archivos') : l.some(x => x.file)) keys = await fdo('readonly', s => s.getAllKeys()); } catch (e) { }
+    let keys = []; try { if (indexedDB.databases ? (await indexedDB.databases()).some(d => d.name === 'transcriptor-archivos') : l.some(x => x.file || x.aud)) keys = await fdo('readonly', s => s.getAllKeys()); } catch (e) { }
     S.restoring = true; const mine = S.queue.slice(), had = S.all.slice(); S.queue = []; S.all = []; let n = 0;
     for (const x of l) {
       const j = { ...x, sel: x.lang, file: null }; let bad = x.err;
       if (x.file) { try { j.file = await fdo('readonly', s => s.get(x.k)); } catch (e) { } if (!j.file) bad = 'La app se cerró y este archivo no se pudo conservar. Quítalo y elígelo otra vez.'; }
+      if (j.aud && !keys.includes(x.k + '|a')) j.aud = undefined;
       if (!bad && x.tries >= 3) bad = 'La app se ha cerrado tres veces con este vídeo, así que se ha apartado. Reinténtalo con la calidad Rápida.';
       addJob(j, true); if (bad) fail(j, bad); else n++;
     }
     S.queue.push(...mine); S.all.push(...had); for (const j of had) $('#jobs').appendChild(j.el);
-    for (const k of keys) if (!S.all.some(j => j.k === k)) fdel(k);
-    S.restoring = false; saveQ(); if (n) { R.step('Lista recuperada: ' + n + ' pendientes'); toast(n === 1 ? 'Se retoma 1 transcripción pendiente' : 'Se retoman ' + n + ' transcripciones pendientes'); pump(); }
+    for (const k of keys) if (!S.all.some(j => j.k === String(k).split('|')[0])) fdel(k);
+    S.restoring = false; saveQ(); mv(); if (n) { R.step('Lista recuperada: ' + n + ' pendientes'); toast(n === 1 ? 'Se retoma 1 transcripción pendiente' : 'Se retoman ' + n + ' transcripciones pendientes'); pump(); }
   }
 
   /* ---------- segundo plano ----------
@@ -188,13 +217,13 @@
   function addJob(j, old) {
     j.id = ++S.seq; j.k = j.k || Date.now() + '-' + j.id; j.segs = j.segs || []; j.frac = j.frac || 0; j.tries = j.tries || 0; j.ms = j.ms || 0;
     const sel = old ? j.sel : $('#lang').value; j.auto = sel === 'auto'; j.lang = j.got || sel; if (!old || !MODELS[j.qual]) j.qual = $('#qual').value;
-    const c = j.el = el('div', 'card job'); j.h = el('h3', null, j.name); j.st = el('div', 'meta st'); j.bar = el('i'); const b = el('div', 'bar'); b.appendChild(j.bar); j.live = el('div', 'live'); const nt = j.note; j.note = el('div', 'meta note', nt || ''); j.note.hidden = !nt;
+    const c = j.el = el('div', 'card job'); j.h = el('h3', null, j.name); j.st = el('div', 'meta st'); j.bar = el('i'); const b = el('div', 'bar'); b.appendChild(j.bar); j.live = el('div', 'live'); j.sv = el('div', 'meta'); const nt = j.note; j.note = el('div', 'meta note', nt || ''); j.note.hidden = !nt;
     j.x = btn('Cancelar', () => {
       j.stop = true; if (S.now === j) { kill(); const w = S.wait; S.wait = null; if (w) w.no(new Stop()); return; }
       if (j.segs.length && !j.part) { store(j, true); toast('Lo hecho está en Textos'); } drop(j); c.remove();
     });
-    const r = el('div', 'row'); r.appendChild(j.x); j.row = r; c.append(j.h, j.st, b, j.note, j.live, r); $('#jobs').appendChild(c); show(j, j.pos ? 'En cola · sigue en ' + mmss(j.pos / SR) : 'En cola', j.frac);
-    S.all.push(j); S.queue.push(j); if (!old) { saveQ(); if (j.file) fput(j); }
+    const r = el('div', 'row'); r.appendChild(j.x); j.row = r; c.append(j.h, j.st, b, j.sv, j.note, j.live, r); $('#jobs').appendChild(c); show(j, j.pos ? 'En cola · sigue en ' + mmss(j.pos / SR) : 'En cola', j.frac);
+    S.all.push(j); S.queue.push(j); sav(j); if (!old) { saveQ(); if (j.file) fput(j); }
   }
   function fail(j, msg) {
     j.err = msg; S.queue = S.queue.filter(x => x !== j); j.el.classList.add('err'); show(j, msg, j.frac);
@@ -214,21 +243,24 @@
 
   async function run(j) {
     const alive = () => { if (j.stop) throw new Stop(); };
-    let ab;
-    if (j.file) { show(j, 'Leyendo el archivo…', 0.02); ab = await j.file.arrayBuffer(); }
+    let ab, saved = false;
+    if (j.file) { show(j, 'Leyendo el archivo…', j.pos ? null : 0.02); ab = await j.file.arrayBuffer(); }
     else {
-      show(j, 'Buscando el audio…', 0.01);
-      const r = await SH.media.fromUrl(j.url, p => { if (!j.stop) show(j, p.text || 'Descargando…', 0.15 * (p.frac || 0)); });
-      ab = r.data; j.name = r.name || j.name; j.h.textContent = j.name; j.info = { nombre: r.name, tamaño: ab.byteLength, tipo: r.ext };
+      show(j, j.aud ? 'Abriendo el audio guardado…' : 'Buscando el audio…', j.pos ? null : 0.01);
+      const r = await audioOf(j, p => { if (!j.stop) show(j, p.text || 'Descargando…', j.pos ? null : 0.15 * (p.frac || 0)); });
+      ab = r.data; saved = !!r.saved;
     }
-    alive(); R.step('Audio listo: ' + JSON.stringify(j.info)); show(j, 'Preparando el audio…', 0.15);
-    const a = await decode(ab); ab = null; j.secs = a.length / SR; alive();
+    alive(); R.step('Audio listo: ' + JSON.stringify(j.info)); show(j, 'Preparando el audio…', j.pos ? null : 0.15);
+    let a; try { a = await decode(ab); } catch (e) {
+      if (!saved) { if (j.aud) { fdel(j.k + '|a'); j.aud = undefined; saveQ(); sav(j); } throw e; }   // un audio guardado que no se lee se baja otra vez
+      R.step('El audio guardado no se puede leer: se baja otra vez'); fdel(j.k + '|a'); j.aud = undefined; sav(j); alive(); a = await decode((await audioOf(j, p => show(j, p.text || 'Descargando…'))).data);
+    } ab = null; j.secs = a.length / SR; alive();
     const list = cuts(a); j.parts = list.length; if (!list.length) throw new Error('El audio está vacío');
-    if (j.pos && Math.abs(j.len - a.length) > SR) { j.pos = 0; j.segs = []; j.ms = 0; }   // el audio ya no es el mismo: se empieza de nuevo
+    if (j.pos && Math.abs(j.len - a.length) > 2 * SR) { j.pos = 0; j.segs = []; j.ms = 0; }   // el audio ya no es el mismo: se empieza de nuevo
     j.len = a.length; j.from = j.pos ? mmss(j.pos / SR) : null; if (j.from) R.step('Sigue en ' + j.from + ' con ' + j.segs.length + ' frases hechas');
     R.step('Audio de ' + mmss(j.secs) + ' en ' + list.length + ' trozos');
-    show(j, 'Cargando Whisper…', 0.16);
-    const load = dev => ask({ type: 'load', model: MODELS[j.qual], device: dev }, null, m => show(j, 'Descargando Whisper (solo la primera vez): ' + Math.round(m.loaded / 1e6) + ' de ' + Math.round(m.total / 1e6) + ' MB', 0.16 + 0.09 * m.loaded / m.total));
+    show(j, 'Cargando Whisper…', j.pos ? null : 0.16);
+    const load = dev => ask({ type: 'load', model: MODELS[j.qual], device: dev }, null, m => show(j, 'Descargando Whisper (solo la primera vez): ' + Math.round(m.loaded / 1e6) + ' de ' + Math.round(m.total / 1e6) + ' MB', j.pos ? null : 0.16 + 0.09 * m.loaded / m.total));
     let dev = S.gpu && S.useGpu ? 'webgpu' : 'wasm';
     const back = async e => { if (e instanceof Stop || j.stop || dev === 'wasm') throw e; gpuOff(String(e && e.message || e).slice(0, 90)); dev = 'wasm'; show(j, 'Pasando al modo normal…'); await load(dev); };
     if (dev === 'webgpu') mark(true);
@@ -284,8 +316,9 @@
         show(j, 'Listo · ' + mmss(j.secs) + ' · transcrito en ' + mmss(j.took) + ' con ' + j.dev, 1); j.el.classList.add('ok'); j.live.textContent = '';
         j.row.replaceChildren(btn('Copiar', () => copy(full(x)), 'pri'), btn('Ver texto', () => tab('txt')));
       } catch (e) {
-        const part = j.segs.length > 0, at = j.stage; if (part) store(j, true);
-        if (e instanceof Stop || j.stop) { drop(j); R.step('Cancelado'); show(j, 'Cancelado' + (part ? ' · lo hecho está en Textos' : ''), j.frac); j.row.remove(); }
+        const part = j.segs.length > 0 && !j.moved, at = j.stage; if (part) store(j, true);
+        if (j.moved) { drop(j); j.el.remove(); R.step('Pasado a otro dispositivo'); }
+        else if (e instanceof Stop || j.stop) { drop(j); R.step('Cancelado'); show(j, 'Cancelado' + (part ? ' · lo hecho está en Textos' : ''), j.frac); j.row.remove(); }
         else {
           const msg = String(e && e.message || e); R.step('Error: ' + msg); console.error(e);
           R.download('transcribir: ' + at, e); S.now = null; fail(j, msg + (part ? ' · lo hecho está en Textos' : ''));
@@ -295,6 +328,80 @@
     }
     S.busy = false; awake(false); W.end(ok ? (ok === 1 ? 'Hay 1 transcripción lista' : 'Hay ' + ok + ' transcripciones listas') : '');
   }
+
+  /* ---------- llevar la lista a otro dispositivo ----------
+     Archivo .shlista: «SHLISTA1» + largo de la cabecera (u32) + JSON + audios seguidos. Con cada vídeo va lo ya transcrito y el punto
+     donde iba. En partes de 120 MB como mucho, porque Android pasa el archivo entero por la memoria. Cada parte se abre sola. */
+  const MAGIC = 'SHLISTA1', PART = 120e6; let sent = null;
+  function mv(msg) {
+    if (S.restoring) return; const all = S.all, on = all.filter(j => j.aud || j.file), size = on.reduce((a, j) => a + (j.file ? j.file.size : j.aud.size), 0), miss = all.filter(j => j.url && !j.aud && !j.err).length;
+    $('#mvinfo').textContent = !all.length ? 'La lista está vacía. Abre aquí la que hayas guardado en otro dispositivo.' : (all.length === 1 ? '1 vídeo pendiente' : all.length + ' vídeos pendientes') + ' · audios en este dispositivo: ' + on.length + ' de ' + all.length + (size ? ' (' + mb(size) + ')' : '');
+    $('#mvget').hidden = !SH.media.can() || (!miss && !S.pre); $('#mvget').textContent = S.pre ? 'Parar la descarga' : 'Bajar los audios que faltan (' + miss + ')';
+    $('#mvfull').hidden = !on.length; $('#mvfull').textContent = 'Guardar lista con audios' + (size ? ' (' + mb(size) + ')' : ''); $('#mvlist').hidden = !all.length;
+    $('#mvclear').hidden = !(sent && all.some(j => sent.has(j.k))); if (msg != null) { $('#mvmsg').textContent = msg; $('#mvmsg').hidden = !msg; }
+  }
+  async function preload() {   // baja de uno en uno, sin parar la transcripción
+    if (S.pre) { S.pre = false; mv('Descarga parada'); return; }
+    S.pre = true; let ok = 0, ko = 0; const tried = new Set(), total = S.all.filter(j => j.url && !j.aud && !j.err).length;
+    for (let j; S.pre && (j = S.all.find(x => x.url && !x.aud && !x.err && !tried.has(x.k)));) {
+      tried.add(j.k); mv('Bajando audio ' + tried.size + ' de ' + Math.max(total, tried.size) + '…');
+      try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e.quota && e.quota - e.usage < 80e6) { S.pre = false; mv('Queda poco sitio en este dispositivo: guarda ya la lista con los audios bajados.'); return; } } } catch (e) { }
+      try { await audioOf(j); if (j.aud) ok++; else if (S.all.includes(j)) ko++; } catch (e) { ko++; R.step('No se pudo bajar ' + j.url + ': ' + (e && e.message || e)); }
+      await new Promise(r => setTimeout(r, 1200));
+    }
+    if (S.pre) { S.pre = false; mv((ok === 1 ? '1 audio bajado' : ok + ' audios bajados') + (ko ? ' · ' + ko + ' no se han podido bajar' : '')); }
+  }
+  async function exportQ(audio) {
+    const items = [];
+    for (const j of S.all) {
+      const x = { k: j.k, name: j.name, url: j.url, info: j.info, lang: j.auto ? 'auto' : j.lang, got: j.auto && j.got ? j.lang : undefined, doubt: j.doubt, note: j.note.textContent || undefined, qual: j.qual, pos: j.pos || undefined, len: j.len, secs: j.secs, segs: j.segs, ms: j.ms || undefined, frac: j.frac, file: j.file ? { name: j.file.name, type: j.file.type } : undefined }; let b = null;
+      if (audio) { if (j.file) b = j.file; else if (j.aud) { try { b = await fdo('readonly', s => s.get(j.k + '|a')); } catch (e) { } if (b) x.aud = j.aud; } }
+      items.push([x, b]);
+    }
+    if (!items.length) return; const parts = [[]]; let n = 0;
+    for (const it of items) { const z = it[1] ? it[1].size : 0; if (n && n + z > PART) { parts.push([]); n = 0; } parts[parts.length - 1].push(it); n += z; }
+    const day = new Date().toLocaleDateString('sv-SE'); let i = 0;
+    for (const p of parts) {
+      let off = 0; const l = p.map(([x, b]) => { if (!b) return x; const y = { ...x, bin: [off, b.size] }; off += b.size; return y; });
+      const h = new TextEncoder().encode(JSON.stringify({ app: 'Transcriptor', version: VER, fecha: new Date().toISOString(), parte: ++i, partes: parts.length, lista: l })), len = new DataView(new ArrayBuffer(4)); len.setUint32(0, h.length, true);
+      mv('Guardando' + (parts.length > 1 ? ' parte ' + i + ' de ' + parts.length : '') + '…');
+      SH.backup.download(new Blob([MAGIC, len.buffer, h, ...p.map(x => x[1]).filter(Boolean)], { type: 'application/octet-stream' }), 'Transcriptor_' + day + (audio ? '_con_audios' : '_solo_lista') + (parts.length > 1 ? '_parte' + i + 'de' + parts.length : '') + '.shlista');
+      if (i < parts.length) await new Promise(r => setTimeout(r, 2500));
+    }
+    sent = new Set(items.map(x => x[0].k)); R.step('Lista exportada: ' + items.length + ' en ' + parts.length + ' archivos' + (audio ? ' con audios' : ''));
+    mv((parts.length > 1 ? 'Guardada en ' + parts.length + ' archivos: pásalos todos' : 'Guardada') + '. Llévala al otro dispositivo y ábrela allí con «Abrir una lista».');
+  }
+  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', num = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined;
+  async function importQ(files) {
+    let add = 0, better = 0, same = 0, lost = 0;
+    for (const f of files) {
+      const top = new Uint8Array(await f.slice(0, 12).arrayBuffer()); if (new TextDecoder().decode(top.subarray(0, 8)) !== MAGIC) throw new Error('«' + f.name + '» no es una lista del Transcriptor (.shlista)');
+      const n = new DataView(top.buffer).getUint32(8, true), base = 12 + n; if (base > f.size) throw new Error('«' + f.name + '» está incompleto: pásalo otra vez');
+      let d; try { d = JSON.parse(await f.slice(12, base).text()); } catch (e) { throw new Error('«' + f.name + '» está dañado: pásalo otra vez'); }
+      for (const x of Array.isArray(d.lista) ? d.lista : []) {
+        const url = /^https?:\/\//.test(x.url || '') ? x.url : '', bin = Array.isArray(x.bin) && num(x.bin[0]) != null && num(x.bin[1]) ? f.slice(base + x.bin[0], base + x.bin[0] + x.bin[1]) : null;
+        if (bin && bin.size !== x.bin[1]) throw new Error('«' + f.name + '» está incompleto: pásalo otra vez');
+        if (!url && !x.file) continue; const k = str(x.k, 40).replace(/[^\w-]/g, '') || undefined, old = S.all.find(j => (k && j.k === k) || (url && j.url === url));
+        if (old && ((num(x.pos) || 0) <= (old.pos || 0) || old === S.now)) { same++; if (bin && url && !old.aud) await aput(old, bin, str(x.aud && x.aud.name, 200), str(x.aud && x.aud.ext, 8)); continue; }
+        const lang = v => v === 'auto' || /^[a-z]{2,3}$/.test(v || '') ? v : undefined;
+        const j = { k, name: str(x.name, 300) || url, url, info: x.info && typeof x.info === 'object' ? x.info : undefined, sel: lang(x.lang) || 'auto', got: lang(x.got), doubt: !!x.doubt || undefined, note: str(x.note, 300), qual: x.qual, pos: num(x.pos), len: num(x.len), secs: num(x.secs), ms: num(x.ms), frac: Math.min(1, num(x.frac) || 0), segs: (Array.isArray(x.segs) ? x.segs : []).map(q => ({ s: num(q.s) || 0, t: str(q.t, 5000) })).filter(q => q.t), file: null };
+        let keepA = null, keepI = null; if (old) { if (old.aud && !bin) { keepI = old.aud; try { keepA = await fdo('readonly', q => q.get(old.k + '|a')); } catch (e) { } } old.stop = true; drop(old); old.el.remove(); better++; } else add++;
+        if (x.file && bin) j.file = new File([bin], str(x.file.name, 200) || 'audio', { type: str(x.file.type, 60) });
+        addJob(j, true); j.live.textContent = j.segs.slice(-6).map(q => q.t).join(' ');
+        if (j.file) await fput(j); else if (bin && url) await aput(j, bin, str(x.aud && x.aud.name, 200), str(x.aud && x.aud.ext, 8)); else if (keepA) await aput(j, keepA, keepI.name, keepI.ext);
+        if (!url && !j.file) { lost++; if (j.segs.length) store(j, true); fail(j, 'Este vídeo era un archivo del otro dispositivo y la lista no traía el audio. Guárdala allí «con audios» o elige el archivo aquí.' + (j.segs.length ? ' Lo hecho está en Textos.' : '')); }
+      }
+    }
+    saveQ(); const t = [add && (add === 1 ? '1 añadido' : add + ' añadidos'), better && better + ' con más avance', same && same + ' ya estaban', lost && lost + ' sin su archivo'].filter(Boolean).join(' · ') || 'La lista estaba vacía';
+    R.step('Lista abierta: ' + t); mv(t + '.'); toast(t); if (!SH.media.can() && S.queue.some(j => j.url && !j.aud && !SH.media.isDirect(j.url))) $('#noweb').hidden = false; pump();
+  }
+  function clearSent() {   // lo que ya se ha llevado al otro dispositivo se quita de aquí
+    const b = $('#mvclear'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Seguro? Se quita de este dispositivo'; setTimeout(() => { delete b.dataset.sure; b.textContent = CLR; }, 4000); return; }
+    delete b.dataset.sure; b.textContent = CLR; S.pre = false; let n = 0;
+    for (const j of S.all.slice()) { if (!sent.has(j.k)) continue; n++; j.stop = j.moved = true; if (S.now === j) { kill(); const w = S.wait; S.wait = null; if (w) w.no(new Stop()); show(j, 'Parando…'); } else { drop(j); j.el.remove(); } }
+    sent = null; mv(n === 1 ? '1 vídeo quitado de aquí.' : n + ' vídeos quitados de aquí.');
+  }
+  const CLR = 'Ya la he abierto en el otro: vaciar aquí';
 
   /* ---------- pantallas ---------- */
   function tab(t) { for (const k of ['run', 'txt']) { $('#v-' + k).hidden = k !== t; $('#t-' + k).setAttribute('aria-selected', k === t); } scrollTo(0, 0); }
@@ -329,11 +436,14 @@
     if (web.length) { $('#noweb').hidden = false; $('#noweb').scrollIntoView({ block: 'center' }); toast('Ese enlace necesita la SampledHead App'); return; }
     found.forEach(u => addJob({ name: u, url: u })); $('#urls').value = ''; pump();
   };
+  $('#mvget').onclick = preload; $('#mvfull').onclick = () => exportQ(true); $('#mvlist').onclick = () => exportQ(false); $('#mvclear').onclick = clearSent; $('#mvclear').textContent = CLR;
+  $('#mvopen').onclick = () => $('#mvfile').click();
+  $('#mvfile').onchange = async () => { const l = [...$('#mvfile').files]; $('#mvfile').value = ''; if (!l.length) return; mv('Abriendo la lista…'); try { await importQ(l); } catch (e) { R.step('Lista: ' + (e && e.message || e)); saveQ(); mv(String(e && e.message || e)); pump(); } };
   $('#noweb').hidden = SH.media.can(); $('#back').hidden = !!window.TX_WORKER;
   const q = new URLSearchParams(location.search).get('url'); if (q) $('#urls').value = q;
   $('#batgo').onclick = () => { try { A.batteryAsk(); } catch (e) { } };
   S.ready = initGpu();
-  draw(); battery(); claim(restore);
+  draw(); battery(); mv(); claim(restore);
   $('#ver').textContent = 'Transcriptor v' + VER;
   window.TX = { S, W, saveQ, texts: () => texts, cuts, clean, unloop, lname, LIST };
 })();

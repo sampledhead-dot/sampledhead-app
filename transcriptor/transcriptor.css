@@ -41,3 +41,8 @@ footer button{min-height:44px;background:transparent;border:0;text-decoration:un
 #gpuwarn{margin:10px 0 0}
 #bat{margin:12px 0}
 #bat button{display:block;margin-top:8px}
+
+#mv summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer;gap:8px}
+#mv summary::before{content:'▸'}#mv[open] summary::before{content:'▾'}#mv summary::-webkit-details-marker{display:none}
+#mv .row:not(:has(button:not([hidden]))){display:none}
+#mvmsg{margin:12px 0 0}
