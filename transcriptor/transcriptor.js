@@ -3,7 +3,7 @@
    En la web normal solo valen archivos: YouTube no deja leer su audio desde otra página. */
 (function () {
   'use strict';
-  const VERSION = '26.12.82', VER = VERSION, SR = 16000, $ = s => document.querySelector(s), R = window.SH.report, KEY = 'transcriptor.textos', PREF = 'transcriptor.ajustes', GPUK = 'transcriptor.grafica', COLA = 'transcriptor.cola';
+  const VERSION = '26.12.83', VER = VERSION, SR = 16000, $ = s => document.querySelector(s), R = window.SH.report, KEY = 'transcriptor.textos', PREF = 'transcriptor.ajustes', GPUK = 'transcriptor.grafica', COLA = 'transcriptor.cola';
   const MODELS = { tiny: 'onnx-community/whisper-tiny', base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
   /* idiomas de la lista; al detectar valen los 100 de Whisper (nombre en español del propio navegador) */
   const LIST = ['ar', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'eu', 'fi', 'fr', 'gl', 'he', 'hi', 'hu', 'is', 'it', 'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'];
@@ -169,19 +169,19 @@
   }
 
   /* ---------- segundo plano ----------
-     Android (programa 26.12.82+): el móvil no se duerme mientras se transcribe y la notificación enseña el avance.
+     Android (programa 26.12.83+): el móvil no se duerme mientras se transcribe y la notificación enseña el avance.
      Ordenador: no entra en suspensión. */
-  const A = window.SHAndroid, D = window.shDesktop, W = {
+  const A = window.SHWork, D = window.shDesktop, W = {
     on: false, t: 0, key: '',
-    kind: () => A && A.work ? 'android' : D && D.busy ? 'ordenador' : 'no',
+    kind: () => A ? 'android' : D && D.busy ? 'ordenador' : 'no',
     set(j) {
       const now = Date.now(), key = j.k + j.stage.replace(/[\d:]+/g, ''); if (this.on && now - this.t < 2000 && key === this.key) return;
       const n = S.queue.length, first = !this.on; this.on = true; this.t = now; this.key = key;
-      try { if (A && A.work) A.work(j.name.replace(/^https?:\/\/(www\.)?/, '') + (n ? ' · quedan ' + n + ' más' : ''), Math.round(j.frac * 100)); else if (first && D && D.busy) D.busy(true); } catch (e) { }
+      try { if (A) A.set(j.name.replace(/^https?:\/\/(www\.)?/, '') + (n ? ' · quedan ' + n + ' más' : ''), Math.round(j.frac * 100)); else if (first && D && D.busy) D.busy(true); } catch (e) { }
     },
-    end(msg) { if (!this.on) return; this.on = false; try { if (A && A.workEnd) A.workEnd(msg || ''); else if (D && D.busy) D.busy(false); } catch (e) { } }
+    end(msg) { if (!this.on) return; this.on = false; try { if (A) A.end(msg || ''); else if (D && D.busy) D.busy(false); } catch (e) { } }
   };
-  function battery() { let ask = false; try { ask = !!(A && A.batteryOk && !A.batteryOk()); } catch (e) { } $('#bat').hidden = !ask; }
+  function battery() { let ask = false; try { ask = !!(A && !A.batteryOk()); } catch (e) { } $('#bat').hidden = !ask; }
 
   /* ---------- cola ---------- */
   class Stop extends Error { }
