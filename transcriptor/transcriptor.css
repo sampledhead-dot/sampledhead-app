@@ -39,3 +39,5 @@ footer button{min-height:44px;background:transparent;border:0;text-decoration:un
 .chk input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--ink)}
 .chk small{display:block;font-size:13px;color:var(--soft)}
 #gpuwarn{margin:10px 0 0}
+#bat{margin:12px 0}
+#bat button{display:block;margin-top:8px}

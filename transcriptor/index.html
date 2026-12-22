@@ -23,7 +23,8 @@
         <label class="chk" id="gpurow" hidden><input id="gpu" type="checkbox"><span><b>Usar la gráfica (experimental)</b><small>Puede ir más rápido. Descarga otra versión del modelo, unos 200 MB en calidad Normal. Si falla, sigue sola en modo normal.</small></span></label>
         <div class="warn" id="gpuwarn" hidden></div>
         <div class="row"><button id="go" class="pri" type="button">Transcribir</button></div>
-        <p class="hint">Todo se hace en tu dispositivo y gratis. El modelo se descarga solo la primera vez. En el móvil, deja la pantalla encendida.</p>
+        <div class="warn" id="bat" hidden>Para que Android no pare la transcripción con la pantalla apagada, quítale el ahorro de batería. <button id="batgo" type="button">Permitir</button></div>
+        <p class="hint">Todo se hace en tu dispositivo y gratis. El modelo se descarga solo la primera vez. La lista se guarda: si la app se cierra, sigue por donde iba al volver a entrar aquí.</p>
       </div>
       <div id="jobs" aria-live="polite"></div>
     </section>
