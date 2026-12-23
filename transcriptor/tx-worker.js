@@ -72,7 +72,8 @@ self.onmessage = async e => {
     } else if (m.type === 'lang') {
       self.postMessage({ type: 'lang', top: await detect(m.audio) });
     } else if (m.type === 'chunk') {
-      const out = await pipe(m.audio, { return_timestamps: true, language: m.language, task: 'transcribe' });
+      let out; try { out = await pipe(m.audio, { return_timestamps: true, language: m.language, task: 'transcribe' }); }
+      catch (x) { if (!/token_ids must be a non-empty/.test(String(x && x.message || x))) throw x; out = { text: '', chunks: [] }; }   // Whisper no ha escrito nada en este trozo: no es un fallo
       const segs = (out.chunks || []).map(c => ({ s: c.timestamp[0] || 0, e: c.timestamp[1], t: String(c.text || '').trim() }));
       self.postMessage({ type: 'text', segs: segs.length ? segs : [{ s: 0, e: null, t: String(out.text || '').trim() }] });
     }

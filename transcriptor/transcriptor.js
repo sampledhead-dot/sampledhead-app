@@ -25,7 +25,7 @@
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(texts)); } catch (e) { toast('No queda sitio para guardar: borra textos antiguos'); } }
   try { const p = JSON.parse(localStorage.getItem(PREF) || '{}'); if (p.v >= 2 && LIST.includes(p.lang)) $('#lang').value = p.lang; if (MODELS[p.qual]) $('#qual').value = p.qual; } catch (e) { }
   window.addEventListener('storage', e => { if (e.key === KEY) { try { texts = JSON.parse(e.newValue || '[]'); draw(); } catch (x) { } } });   // otra ventana ha guardado textos
-  const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify({ v: 3, lang: $('#lang').value, qual: $('#qual').value, gpu: S.gpu ? S.useGpu : undefined })); } catch (e) { } };
+  const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify({ v: 4, lang: $('#lang').value, qual: $('#qual').value, gpu: S.gpu ? S.useGpu : undefined })); } catch (e) { } };
 
   /* ---------- utilidades ---------- */
   let tt; function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 2600); }
@@ -155,7 +155,8 @@
   function gpuOff(why) { S.gpuFail = why; S.useGpu = false; mark(false); kill(); savePref(); R.step('Gráfica desactivada: ' + why); gpuUi('La gráfica no ha funcionado en este dispositivo (' + why + '). Se sigue en modo normal.'); }
   async function initGpu() {
     S.gpu = await hasGpu(); let p = {}, crash = false; try { p = JSON.parse(localStorage.getItem(PREF) || '{}'); crash = !!localStorage.getItem(GPUK); } catch (e) { }
-    S.useGpu = S.gpu && (p.gpu != null && (p.gpu || p.v >= 3) ? p.gpu : !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent));
+    S.useGpu = S.gpu && (p.gpu != null && (p.gpu || p.v >= 4) ? p.gpu : !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent));
+    try { if (localStorage.getItem(GPUK + '.ok')) S.gok = 2; } catch (e) { }   // ya funcionó aquí: un trozo de música no la desactiva
     if (crash) { S.useGpu = false; S.gpuFail = 'la app se cerró al usarla'; mark(false); savePref(); }
     gpuUi(crash && S.gpu ? 'La última vez la app se cerró al usar la gráfica, así que está desactivada.' : '');
     R.step('Arranque · enlaces: ' + SH.media.where() + ' · gráfica: ' + (S.gpu ? (S.useGpu ? 'activada' : 'disponible') : 'no'));
@@ -334,9 +335,9 @@
         if (dev === 'webgpu') {
           try {
             mark(true); m = await limit(go(c), first ? 180000 : 90000, 'tardaba demasiado');
-            if (garbage(m.segs.map(s => s.t).join(' '))) {   // con música, Whisper a veces repite un signo sin parar, también con el procesador: solo es fallo de la gráfica si pasa al empezar o tres veces seguidas
-              S.gbad = (S.gbad || 0) + 1; if ((S.gok || 0) < 2 || S.gbad > 2) throw new Error('devolvía texto sin sentido'); R.step('Trozo de ' + mmss(p / SR) + ' sin texto claro: se sigue con la gráfica');
-            } else { S.gok = (S.gok || 0) + 1; S.gbad = 0; }
+            if (garbage(m.segs.map(s => s.t).join(' '))) {   // con música, Whisper a veces repite un signo sin parar, también con el procesador: solo es fallo de la gráfica si pasa antes de que haya acertado nunca en este dispositivo
+              S.gbad = (S.gbad || 0) + 1; if ((S.gok || 0) < 2) throw new Error('devolvía texto sin sentido'); R.step('Trozo de ' + mmss(p / SR) + ' sin texto claro: se sigue con la gráfica');
+            } else { S.gok = (S.gok || 0) + 1; S.gbad = 0; if (S.gok === 2) try { localStorage.setItem(GPUK + '.ok', '1'); } catch (x) { } }
             mark(false);
           } catch (e) { await back(e); alive(); m = await go(a.slice(p, q)); }
         } else m = await go(c);
