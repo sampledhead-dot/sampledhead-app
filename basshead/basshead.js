@@ -29,8 +29,14 @@
       if (BH.BAJOS_B64 || !G.document) return done();
       // primero al lado de basshead.js; si no está (SampledHead App no lo lleva en su repositorio), el del portal
       const urls = [SRC ? new URL('basshead-bajos.js', SRC).href : 'basshead-bajos.js', BH.BAJOS_URL];
+      // si la etiqueta <script> falla (algún móvil), se lee como texto; si tampoco, no se guarda el fallo: la próxima vez se intenta de nuevo
+      const porTexto = async i => {
+        if (i >= urls.length) { BAJOSP = null; BH.bajosError = BH.bajosError || 'no se encuentra basshead-bajos.js'; return res(null); }
+        try { const r = await fetch(urls[i]); if (!r.ok) throw new Error('HTTP ' + r.status); const m = /BAJOS_B64\s*=\s*'([^']+)'/.exec(await r.text()); if (!m) throw new Error('archivo incompleto'); BH.BAJOS_B64 = m[1]; return done(); }
+        catch (e) { BH.bajosError = String(e && e.message || e); return porTexto(i + 1); }
+      };
       const load = i => {
-        if (i >= urls.length || !urls[i]) return res(null);
+        if (i >= urls.length || !urls[i]) return porTexto(0);
         const sc = G.document.createElement('script'); sc.src = urls[i];
         sc.onload = () => BH.BAJOS_B64 ? done() : load(i + 1); sc.onerror = () => { sc.remove(); load(i + 1); };
         (G.document.head || G.document.documentElement).appendChild(sc);
