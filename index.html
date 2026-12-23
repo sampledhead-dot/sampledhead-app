@@ -3589,7 +3589,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='26.12.89';
+const APP_VERSION='26.12.90';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -6077,7 +6077,7 @@ gs(GG,'flamenco','Flamenco (12 tiempos)',{ts:'12/8',bpm:180,k:'4:9,14:9,22:9',s:
 gs(GG,'blues4','Blues 4/4 (shuffle)',{bpm:90,sw:67,sb:4,k:'9000 0000 9000 0000',s:'0000 9000 0000 9000',h:G8,o:GNO,b:'0.0. 2.2. 4.4. 2.2.'});
 gs(GG,'blues12','Blues 12 tiempos',{ts:'12/8',bpm:70,k:'0:9,12:9',s:'6:9,18:9',h:gE(24,2,8),o:GNO.replace(/ /g,''),b:'0:0,2:0,4:0,6:2,8:2,10:2,12:4,14:4,16:4,18:3,20:2,22:1',bl:2});
 
-gs(GP,'dilla','J Dilla',{bpm:94,sw:62,j:.14,dk:.18,ds:.22,dh:-.05,k:'9000 0040 0090 0600',s:'0000 9000 0000 9010',h:'9050 7050 9050 7050',o:'0000 0000 0000 0020',b:'0... ..0. ..5. 3...',bl:3});
+gs(GP,'dilla','J Dilla',{bpm:94,sw:62,j:.14,dk:.06,ds:-.42,dh:.04,dm:.08,fx:1,k:'9000 0040 0090 0600',s:'0000 9000 0000 9010',h:'9050 7050 9050 7050',o:'0000 0000 0000 0020',b:'0... ..0. ..5. 3...',bl:3});
 gs(GP,'premier','DJ Premier',{bpm:92,sw:10,j:.03,k:'9000 0010 0090 0050',s:'0000 9000 0000 9000',h:G8,o:GNO,b:'0... ..0. 0... ..5.'});
 gs(GP,'madlib','Madlib',{bpm:88,sw:55,j:.22,ds:.25,k:'9000 0070 0090 0200',s:'0000 9000 0020 9030',h:'6040 6040 6040 6040',o:'0000 0000 0030 0020',b:'0... ..3. 0..5 ....',bl:3});
 gs(GP,'mfdoom','MF DOOM (Metal Fingers)',{bpm:89,sw:56,j:.17,dk:.08,ds:.12,dh:.04,k:'9000 0000 0090 0060',s:'0000 9000 0000 9000',h:'7000 7020 7000 7030',o:'0000 0000 0000 0000',b:'0... ..0. .... 3.5.',bl:3});   // 1.78: bucles polvorientos y sueltos, poco charles, bajo escaso
@@ -6087,7 +6087,7 @@ gs(GP,'peterock','Pete Rock',{bpm:88,sw:55,j:.1,dk:.05,ds:.08,k:'9000 0060 5090 
 gs(GP,'timbaland','Timbaland',{bpm:100,k:'9000 0006 0090 0300',s:'0000 9000 0009 0030',h:'0050 0090 0050 3090',o:'0000 0000 0000 0020',b:'0... ...0 ..5. 0...',bl:2});
 gs(GP,'vadim','DJ Vadim',{bpm:86,sw:52,j:.1,k:'9000 0000 0060 3000',s:'0000 9000 0000 9020',h:'5000 5000 5000 5020',o:'0000 0000 0000 0020',b:'0... .... ..0. ....',bl:8});
 gs(GD,'questlove','Questlove',{bpm:92,sw:56,j:.15,ds:.2,dh:.05,k:'9000 0050 0090 0200',s:'0000 9000 0030 9030',h:'9070 9070 9070 9070',o:'0000 0000 0000 0030',b:'0... ..0. 5.0. ..3.',bl:3});
-gs(GP,'soulquarians','Soulquarians',{bpm:84,sw:60,j:.18,ds:.3,dk:.1,k:'9000 0000 0060 0300',s:'0000 9000 0020 9020',h:'6040 6040 6040 6040',o:'0000 0000 0000 0020',b:'0... .... ..0. 5...',bl:4});
+gs(GP,'soulquarians','Soulquarians',{bpm:84,sw:60,j:.18,ds:-.25,dk:.02,dm:.25,fx:1,k:'9000 0000 0060 0300',s:'0000 9000 0020 9020',h:'6040 6040 6040 6040',o:'0000 0000 0000 0020',b:'0... .... ..0. 5...',bl:4});
 gs(GP,'qtip','Q-Tip',{bpm:94,sw:52,j:.08,k:'9000 0050 0090 0000',s:'0000 9000 0000 9000',h:'8050 8050 8050 8050',o:'0000 0000 0000 0020',b:'0... ..0. 5.0. ...3',bl:3});
 gs(GP,'bombsquad','The Bomb Squad',{bpm:100,j:.03,k:'9000 0090 9000 0090',s:'0000 9000 0000 9090',h:G8,o:'0000 0000 0030 0000',b:'0.0. 0... 0.0. 3.5.'});
 gs(GP,'beastie','Beastie Boys',{bpm:98,j:.08,k:'9000 0090 9000 0030',s:'0000 9000 0000 9000',h:G8,o:'0000 0000 0000 0090',b:'0.0. ..0. 0.0. ..5.'});
@@ -6143,20 +6143,20 @@ const GTSL={'12/8':'12/8 · 12 tiempos'};
 
 const GBK='Breaks';
 /* Recreaciones aproximadas por reglas de breaks clásicos (no son las grabaciones): tempo y swing de origen; nb = compases del patrón */
-gs(GBK,'brk_amen','Amen break · clásico (136)',{nb:4,bpm:136,sw:12,j:.05,k:'9090 0000 0090 0000 9090 0000 0090 0000 9090 0000 0090 0000 0090 0000 9090 0000',s:'0000 9003 0900 9000 0000 9003 0900 9000 0000 9003 0900 9000 0000 9003 0900 9300',h:'9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000',b:'0... .... .... ....',bl:4});
+gs(GBK,'brk_amen','Amen break · clásico (136)',{nb:4,bpm:136,sw:12,j:.05,k:'9090 0000 0099 0000 9090 0000 0099 0000 9090 0000 0090 0000 0090 0000 9090 0000',s:'0000 9003 0300 9003 0000 9003 0300 9003 0000 9003 0900 9000 0000 9003 0900 9300',h:'9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000',b:'0... .... .... ....',bl:4});
 gs(GBK,'brk_amen_half','Amen break · half-time (68)',{nb:4,bpm:68,sw:14,j:.06,k:'9090 0000 0090 0000 9090 0000 0090 0000 9090 0000 0090 0000 0090 0000 9090 0000',s:'0000 9003 0900 9000 0000 9003 0900 9000 0000 9003 0900 9000 0000 9003 0900 9300',h:'9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000',b:'0... .... .... ....',bl:8});
 gs(GBK,'brk_amen_jungle','Amen break · jungle (170)',{nb:4,bpm:170,sw:6,j:.04,k:'9090 0000 0090 0000 9090 0000 0090 0000 9090 0000 0090 0000 0090 0000 9090 0000',s:'0000 9003 0900 9000 0000 9003 0900 9000 0000 9003 0900 9000 0000 9003 0900 9300',h:'9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000',b:'0... .... 0... ..5.',bl:4});
 gs(GBK,'brk_amen_chop','Amen break · picado',{nb:4,bpm:160,sw:0,j:.03,k:'9090 0000 0090 0000 9000 9000 0090 0000 9090 0000 9090 0000 9000 0090 9090 9000',s:'0000 9003 0900 9000 0000 9003 9000 9000 0000 9003 0900 9300 0099 9999 9900 9999',h:'9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000',b:'0... .... 0... ..5.',bl:3});
-gs(GBK,'brk_funkydrummer','Funky Drummer (103)',{nb:2,bpm:103,sw:26,j:.08,ds:.1,k:'9000 0050 0090 0300 9000 0000 0090 0050',s:'0030 9030 3090 3030 0030 9030 3090 3330',h:'9595 9595 9595 9595 9595 9595 9595 9595',o:'0000 0000 0000 0050 0000 0000 0000 0000',b:'0..3 ..0. .5.0 ..3.',bl:1});
+gs(GBK,'brk_funkydrummer','Funky Drummer (103)',{nb:2,bpm:103,sw:26,j:.08,ds:.1,k:'9090 0090 0090 0900 9090 0090 0090 0900',s:'0000 9003 0303 9003 0000 9003 0303 9003',h:'9999 9990 9999 9099 9999 9990 9999 9099',o:'0000 0009 0000 0900 0000 0009 0000 0900',b:'0..3 ..0. .5.0 ..3.',bl:1});
 gs(GBK,'brk_funkypresident','Funky President (100)',{nb:2,bpm:100,sw:22,j:.08,k:'9000 0090 0090 0000 9000 0090 0900 0050',s:'0000 9020 0200 9020 0000 9020 0200 9030',h:'9595 9595 9595 9595 9595 9595 9595 9595',o:'0000 0000 0000 0050 0000 0000 0000 0000',b:'0..3 ..0. .5.0 ..3.',bl:1});
-gs(GBK,'brk_impeach','Impeach the President (98)',{nb:2,bpm:98,sw:18,j:.07,k:'9000 0060 0090 0000 9000 0090 0600 0000',s:'0000 9000 0000 9010 0000 9000 0010 9000',h:'9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0030 0000 0000 0000 0000',b:'0... ..0. 0.5. ....',bl:3});
+gs(GBK,'brk_impeach','Impeach the President (98)',{nb:2,bpm:98,sw:18,j:.07,k:'9000 0009 9000 0090 9000 0009 9000 0090',s:'0000 9000 0000 9000 0000 9000 0000 9000',h:'9090 9099 9000 9090 9090 9099 9000 9090',o:'0000 0000 0090 0000 0000 0000 0090 0000',b:'0... ..0. 0.5. ....',bl:3});
 gs(GBK,'brk_apache','Apache (117)',{nb:2,bpm:117,sw:10,j:.06,k:'9000 0090 0900 0000 9000 0090 0000 9000',s:'0000 9000 0000 9000 0000 9000 0020 9000',h:'9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0050 0000 0000 0000 0000',b:'0... ..0. 0... ..5.',bl:2});
 gs(GBK,'brk_think','Think (102)',{nb:2,bpm:102,sw:20,j:.07,k:'9000 0090 0090 0000 9000 0090 0000 0090',s:'0000 9000 0020 9000 0000 9000 0020 9030',h:'9595 9595 9595 9595 9595 9595 9595 9595',o:'0000 0000 0000 0000 0000 0000 0000 0050',b:'0..0 ..3. 0.5. ....',bl:2});
 gs(GBK,'brk_hotpants','Hot Pants (107)',{nb:2,bpm:107,sw:24,j:.08,k:'9000 0090 0000 0900 9000 0000 0090 0050',s:'0000 9020 0020 9020 0000 9020 0020 9030',h:'9595 9595 9595 9595 9595 9595 9595 9595',o:'0000 0000 0000 0050 0000 0000 0000 0000',b:'0..0 ..3. ..5. 0...',bl:1});
 gs(GBK,'brk_levee','When the Levee Breaks (74)',{nb:2,bpm:74,sw:22,j:.06,k:'9090 0000 0090 0050 9000 0090 0000 0090',s:'0000 9000 0000 9020 0000 9000 0020 9000',h:'9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0000 0000 0000 0000 0000',b:'0... .... 0... ....',bl:8});
-gs(GBK,'brk_synthsub','Synthetic Substitution (96)',{nb:2,bpm:96,sw:16,j:.06,k:'9000 0090 0090 0000 9000 0090 0000 0900',s:'0000 9000 0010 9000 0000 9000 0010 9020',h:'9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0050 0000 0000 0000 0000',b:'0... ..0. 0... ..5.',bl:2});
+gs(GBK,'brk_synthsub','Synthetic Substitution (96)',{nb:2,bpm:96,sw:16,j:.06,k:'9090 0009 0999 0009 9090 0009 0999 0009',s:'0000 9000 0000 9000 0000 9000 0000 9000',h:'9090 9090 9090 9090 9090 9090 9090 9090',o:'0000 0000 0000 0000 0000 0000 0000 0000',b:'0... ..0. 0... ..5.',bl:2});
 gs(GBK,'brk_cissy','Cissy Strut (100)',{nb:2,bpm:100,sw:32,j:.09,k:'9000 0090 0090 0000 9000 0000 0090 0090',s:'0000 9040 0030 9040 0000 9040 0030 9040',h:'9595 9595 9595 9595 9595 9595 9595 9595',o:'0000 0000 0000 0000 0000 0000 0000 0050',b:'0..3 ..0. .5.0 ..3.',bl:1});
-gs(GBK,'brk_ashley','Ashley\'s Roachclip (108)',{nb:2,bpm:108,sw:20,j:.07,k:'9000 0090 0900 0000 9000 0090 0000 9000',s:'0000 9000 0000 9020 0000 9000 0020 9000',h:'9595 9595 9595 9595 9595 9595 9595 9595',o:'0000 0000 0000 0050 0000 0000 0000 0000',b:'0..0 ..3. 0.5. ....',bl:2});
+gs(GBK,'brk_ashley','Ashley\'s Roachclip (108)',{nb:2,bpm:108,sw:20,j:.07,k:'9090 0090 0990 0000 9090 0090 0990 0000',s:'0000 9000 0000 9000 0000 9000 0000 9000',h:'9090 9090 9000 9090 9090 9090 9000 9090',o:'0000 0000 0090 0000 0000 0000 0090 0000',b:'0..0 ..3. 0.5. ....',bl:2});
 /* progresiones y ritmos de acompañamiento de las teclas */
 const GPROG=[['I–IV–V–IV','0,3,4,3'],['I–V–vi–IV','0,4,5,3'],['ii–V–I','1,4,0,0'],['i–VI–III–VII','0,5,2,6'],['i–iv–v–i','0,3,4,0'],['vi–IV–I–V','5,3,0,4'],['i–VII–VI–VII','0,6,5,6'],['I–vi–ii–V','0,5,1,4'],['Un solo acorde','0'],['Libre (azar)','free']].map(([n,d])=>({id:n,n,d:d==='free'?null:d.split(',').map(Number)}));
 const GCOMP={boombap:['9000 0060 9000 0030',3],peterock:['9000 0060 9000 0030',3],qtip:['9000 0060 9000 0030',3],premier:['9000 0000 9000 0000',6],
@@ -6247,6 +6247,10 @@ function gParseB(sp,n){
 }
 const gDeg=d=>{const n=BSCALES[BS.scale].iv.length,o=Math.floor(d/7),w=d%7;return Math.max(0,Math.min(15,o*n+Math.min(w,n-1)))};
 /* ---- generación ---- */
+/* 26.12.90: el azar de cada golpe sale de la semilla y de su sitio, no de una cadena: subir la densidad solo añade golpes y tocar uno no cambia los demás.
+   Los charles tienen su propia dinámica (fuerte a tiempo, menos en la corchea, flojo en el resto, con una curva distinta en cada compás). Ideas de la guía de GEN-1, de Bruno. */
+const gHp=(b,i,li,sal)=>{let a=(G.seed^Math.imul(b*64+i+1,0x9E3779B1)^Math.imul(li*8+sal,0x85EBCA6B))>>>0;a=Math.imul(a^a>>>16,0x7FEB352D);a=Math.imul(a^a>>>15,0x846CA68B);return((a^a>>>16)>>>0)/4294967296};
+const gHatV=(id,b,i,w,q)=>{const base=id==='o'?96:i%q===0?98:i%(q/2)===0?82:56;return base*(.62+.38*w)+7*Math.sin((i/16+gHp(b,0,2,3))*2*Math.PI)+(gHp(b,i,2,4)-.5)*(6+G.hum*.25)};
 function gGenDrums(){
   const st=gSt(),spb=gSpb(),bars=G.bars,tot=spb*bars,rng=gRng(G.seed),f=G.dens/50,out={};
   const add={k:.05,s:.04,h:.2,o:.04};
@@ -6256,16 +6260,27 @@ function gGenDrums(){
       const pi=(b%nb)*spb+i;let p=P[pi];
       if(p>0)p=p>=.7?Math.min(1,p*(f<1?.35+.65*f:1)):Math.min(1,p*f*f);
       else if(f>1)p=add[id]*(f-1);
-      if(b>0&&p>0&&p<.95)p=Math.max(0,Math.min(1,p+(rng()-.5)*(G.vari/100)*.9));
-      if(rng()<G.chaos/100*.2)p=p>0?0:.9;
+      if(b>0&&p>0&&p<.95)p=Math.max(0,Math.min(1,p+(gHp(b,i,li,0)-.5)*(G.vari/100)*.9));
+      if(gHp(b,i,li,1)<G.chaos/100*.2)p=p>0?0:.9;
       const g=b*spb+i;
-      if(p>0&&rng()<p){
-        let v=Math.round(40+Math.max(P[pi],.35)*80+(i%4===0?6:0)+(rng()-.5)*G.hum*.4);
+      if(p>0&&gHp(b,i,li,2)<p){
+        let v=Math.round(40+Math.max(P[pi],.35)*80+(i%4===0?6:0)+(gHp(b,i,li,5)-.5)*G.hum*.4);if(id==='h'||id==='o')v=Math.round(gHatV(id,b,i,Math.max(P[pi],.35),spb%4?3:4));
         a[g]=Math.max(20,Math.min(127,v));
-      }else if(id==='s'&&G.hum>0&&p===0&&rng()<G.hum/100*.06)a[g]=28+Math.round(rng()*16);   // nota fantasma
+      }else if(id==='s'&&G.hum>0&&P[pi]===0&&gHp(b,i,li,6)<G.hum/100*.06)a[g]=28+Math.round(gHp(b,i,li,7)*16);   // nota fantasma
     }
     out[id]=a;
   });
+  /* breaks: edición como la haría un sampler, según «Variación»: en los compases que no abren frase cambia algún tiempo por otro, por el mismo al revés o por un redoble de caja que sube */
+  if(st.g===GBK&&spb%4===0&&G.vari>0)for(let b=1;b<bars;b++){
+    if(b%4===0)continue;const q=spb/4;
+    for(let e=0;e<2;e++){
+      if(gHp(b,e,9,0)>G.vari/100*(e?.5:1.1))continue;
+      const bt=Math.floor(gHp(b,e,9,1)*4),g0=b*spb+bt*q,w=gHp(b,e,9,2);
+      if(w<.45){const o=(bt+1+Math.floor(gHp(b,e,9,3)*3))%4;GDRUM.forEach(L=>{for(let i=0;i<q;i++)out[L.id][g0+i]=out[L.id][b*spb+o*q+i]})}
+      else if(w<.7)GDRUM.forEach(L=>{const x=out[L.id].slice(g0,g0+q).reverse();x.forEach((v,i)=>out[L.id][g0+i]=v)});
+      else if(bt>1)for(let i=0;i<q;i++){out.s[g0+i]=60+Math.round(45*i/Math.max(1,q-1));if(i)out.k[g0+i]=0}
+    }
+  }
   for(let g=0;g<tot;g++)if(out.o[g]&&out.h[g])out.h[g]=0;
   const fe=G.fill;
   if(fe&&bars>=fe&&spb>=8){
@@ -6342,7 +6357,7 @@ function gKeyLen(g){
 function gKeyEv(g,t,sd){
   const x=G.kpat[g];if(!x)return null;
   const st=gKSt(),hf=Math.min(1.5,G.hum/50),jit=(gH(G.seed,g*17+5)-.5)*2*(st.j||.06)*hf*sd;
-  return {k:x.k,v:x.v,t:Math.max(0,t+gSwingOff(g%gSpb(),sd)+(st.ds||0)*hf*sd+jit),dur:Math.max(.05,gKeyLen(g)*sd*.95)};
+  return {k:x.k,v:x.v,t:Math.max(0,t+gSwingOff(g%gSpb(),sd)+gMel(st)*sd+jit),dur:Math.max(.05,gKeyLen(g)*sd*.95)};
 }
 function gStyleDefaults(st,force){
   G.ts=st.ts;if((G.tempoStyle||force)&&!gLpBpm())G.bpm=st.bpm;G.sw=st.sw;G.sb=st.sb;
@@ -6394,13 +6409,15 @@ function gDice(){
 }
 /* ---- eventos de un paso ---- */
 const gSwingOff=(j,sd)=>(G.sw>0&&j%G.sb===G.sb/2)?G.sw/100*G.sb*sd/4:0;
+/* adelantos y retrasos de cada estilo. Dilla y Soulquarians (fx) van siempre enteros, con la caja antes de la rejilla y bajo y teclas (dm) después, como los describe «Dilla Time»; en los demás siguen a «Dinámica humana» */
+const gFxK=st=>st.fx?(G.hum>0?1:0):Math.min(1.5,G.hum/50),gMel=st=>(st.dm!=null?st.dm:st.ds||0)*gFxK(st);
 function gDrumEv(g,t,sd){
   const spb=gSpb(),j=g%spb,st=gSt(),ev=[],hf=G.hum/50;
   GDRUM.forEach((L,li)=>{
     const v=G.pat[L.id][g];if(!v)return;
     const d=(L.id==='k'?st.dk:L.id==='s'?st.ds:st.dh)||0;
     const jit=(gH(G.seed,g*7+li)-.5)*2*(st.j||.06)*Math.min(1.5,hf)*sd;
-    ev.push({lane:li,id:L.id,v,t:Math.max(0,t+gSwingOff(j,sd)+(d*Math.min(1.5,hf)*sd)+jit)});
+    ev.push({lane:li,id:L.id,v,t:Math.max(0,t+gSwingOff(j,sd)+(d*gFxK(st)*sd)+jit)});
   });
   return ev;
 }
@@ -6412,7 +6429,7 @@ function gBassLen(g){
 function gBassEv(g,t,sd){
   const n=gBspb(),j=g%n,x=G.bas[g];if(!x)return null;
   const jit=(gH(G.seed,g*13+99)-.5)*2*(gBSt().j||.06)*Math.min(1.5,G.hum/50)*sd;
-  return {k:x.k,v:x.v,gh:x.gh,sl:x.sl,t:Math.max(0,t+gSwingOff(j,sd)+jit),dur:gBassLen(g)*sd*.92};
+  return {k:x.k,v:x.v,gh:x.gh,sl:x.sl,t:Math.max(0,t+gSwingOff(j,sd)+(gBSt().dm||0)*gFxK(gBSt())*sd+jit),dur:gBassLen(g)*sd*.92};
 }
 /* ---- sonido de los huecos ---- */
 const gEffLofi=S=>S.lofi>=0?S.lofi:G.lofi;
