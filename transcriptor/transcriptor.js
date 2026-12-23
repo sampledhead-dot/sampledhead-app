@@ -3,7 +3,7 @@
    En la web normal solo valen archivos: YouTube no deja leer su audio desde otra página. */
 (function () {
   'use strict';
-  const VERSION = '26.12.85', VER = VERSION, SR = 16000, $ = s => document.querySelector(s), R = window.SH.report, KEY = 'transcriptor.textos', PREF = 'transcriptor.ajustes', GPUK = 'transcriptor.grafica', COLA = 'transcriptor.cola';
+  const VERSION = '26.12.86', VER = VERSION, SR = 16000, $ = s => document.querySelector(s), R = window.SH.report, KEY = 'transcriptor.textos', PREF = 'transcriptor.ajustes', GPUK = 'transcriptor.grafica', COLA = 'transcriptor.cola';
   const MODELS = { tiny: 'onnx-community/whisper-tiny', base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
   /* idiomas de la lista; al detectar valen los 100 de Whisper (nombre en español del propio navegador) */
   const LIST = ['ar', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'eu', 'fi', 'fr', 'gl', 'he', 'hi', 'hu', 'is', 'it', 'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'];
@@ -271,7 +271,7 @@
       show(j, 'Detectando el idioma…', 0.25); let top;
       try { if (dev === 'webgpu') mark(true); top = await findLang(a, list, j, alive); if (dev === 'webgpu') mark(false); }
       catch (e) { await back(e); alive(); top = await findLang(a, list, j, alive); }
-      if (!top) throw new Error('No se ha encontrado voz en el audio');
+      if (!top) throw new Error(NOVOZ);
       j.lang = top[0][0]; j.doubt = top[0][1] < 0.6; S.det = top.map(x => x[0] + ' ' + Math.round(x[1] * 100) + ' %').join(', ');
       R.step('Idioma detectado: ' + S.det);
       j.note.textContent = (j.doubt ? 'Idioma dudoso: parece ' + lname(top[0][0]) + (top[1] ? ' o ' + lname(top[1][0]) : '') + '. Si el texto no tiene sentido, elige tú el idioma y repite.' : 'Idioma detectado: ' + lname(j.lang) + '.')
@@ -301,7 +301,7 @@
       }
       done += q - p; j.pos = q; j.ms = ms0 + Date.now() - t0; j.tries = 0; saveQ();
     }
-    if (!j.segs.length) throw new Error('No se ha encontrado voz en el audio');
+    if (!j.segs.length) throw new Error(NOVOZ);
     j.took = j.ms / 1000; j.dev = dev === 'webgpu' ? 'gráfica' : 'procesador';
     R.step('Hecho en ' + mmss(j.took) + ' con ' + j.dev + ' (' + (j.secs / j.took).toFixed(1) + '× tiempo real, Whisper ' + j.qual + ')');
   }
@@ -310,6 +310,7 @@
     if (j.part) texts = texts.filter(t => t.id !== j.part);   // el texto incompleto se sustituye por el nuevo
     j.part = partial ? x.id : undefined; texts.unshift(x); keep(); draw(); return x;
   }
+  const NOVOZ = 'No se ha encontrado voz: parece que solo hay música';
   async function pump() {
     if (S.busy || !S.queue.length) return; S.busy = true; let ok = 0; awake(true); await S.ready;
     while (S.queue.length) {
@@ -323,8 +324,9 @@
         if (j.moved) { drop(j); j.el.remove(); R.step('Pasado a otro dispositivo'); }
         else if (e instanceof Stop || j.stop) { drop(j); R.step('Cancelado'); show(j, 'Cancelado' + (part ? ' · lo hecho está en Textos' : ''), j.frac); j.row.remove(); }
         else {
-          const msg = String(e && e.message || e); R.step('Error: ' + msg); console.error(e);
-          R.download('transcribir: ' + at, e); S.now = null; fail(j, msg + (part ? ' · lo hecho está en Textos' : ''));
+          const msg = String(e && e.message || e); R.step('Error: ' + msg);
+          if (msg !== NOVOZ) { console.error(e); R.download('transcribir: ' + at, e); }   // un vídeo solo con música no es un fallo de la app
+          S.now = null; fail(j, msg + (part ? ' · lo hecho está en Textos' : ''));
         }
       }
       mark(false); S.now = null;
