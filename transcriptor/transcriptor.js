@@ -69,8 +69,53 @@
   }
 
   /* ---------- audio ---------- */
+  /* Audios largos (más de unas 2 horas): decodeAudioData descomprime todo de golpe y no cabe en memoria. Se leen los
+     bloques AAC del .m4a (normal o fragmentado, como los de YouTube), se les pone cabecera ADTS y se decodifican de 10 en 10 minutos. */
+  function m4aFrames(ab) {
+    const d = new DataView(ab), u = new Uint8Array(ab), N = ab.byteLength, B = [], T = {}; let asc = null, esds = null, hand = '', traks = 0;
+    const u64 = p => d.getUint32(p) * 4294967296 + d.getUint32(p + 4);
+    const each = (a, b, f) => { while (a + 8 <= b) { let z = d.getUint32(a), h = 8; const t = String.fromCharCode(u[a + 4], u[a + 5], u[a + 6], u[a + 7]); if (z === 1) { z = u64(a + 8); h = 16; } else if (z === 0) z = b - a; if (z < h) return; f(t, a + h, Math.min(b, a + z), a); a += z; } };
+    let dflt = 0, moof = 0, tf = null;
+    const walk = (t, a, b, at) => {
+      if (t === 'moof') moof = at;
+      if (t === 'traf') tf = { base: moof, size: dflt, off: 0 };
+      if (/^(moov|trak|mdia|minf|stbl|mvex|moof|traf)$/.test(t)) { if (t === 'trak') { traks++; hand = ''; for (const k in T) if (!T.ok) delete T[k]; } each(a, b, walk); if (t === 'trak' && hand === 'soun') T.ok = true; return; }
+      if (t === 'hdlr') hand = String.fromCharCode(u[a + 8], u[a + 9], u[a + 10], u[a + 11]);
+      else if (t === 'stsd') { if (hand === 'soun') each(a + 8, b, (c, x, y) => { if (c === 'mp4a') each(x + 28, y, (e, i, j) => { if (e === 'esds') esds = [i, j]; }); }); }
+      else if (T.ok) { }
+      else if (t === 'stsz') { const z = d.getUint32(a + 4), n = d.getUint32(a + 8); T.z = Array.from({ length: n }, (_, i) => z || d.getUint32(a + 12 + i * 4)); }
+      else if (t === 'stsc') T.c = Array.from({ length: d.getUint32(a + 4) }, (_, i) => [d.getUint32(a + 8 + i * 12), d.getUint32(a + 12 + i * 12)]);
+      else if (t === 'stco') T.o = Array.from({ length: d.getUint32(a + 4) }, (_, i) => d.getUint32(a + 8 + i * 4));
+      else if (t === 'co64') T.o = Array.from({ length: d.getUint32(a + 4) }, (_, i) => u64(a + 8 + i * 8));
+      if (t === 'trex') dflt = d.getUint32(a + 16);
+      else if (t === 'tfhd') { const f = d.getUint32(a) & 0xffffff; let p = a + 8; if (f & 1) { tf.base = u64(p); p += 8; } if (f & 2) p += 4; if (f & 8) p += 4; if (f & 16) tf.size = d.getUint32(p); }
+      else if (t === 'trun') {
+        const f = d.getUint32(a) & 0xffffff, n = d.getUint32(a + 4); let p = a + 8, o = tf.off; if (f & 1) { o = tf.base + d.getInt32(p); p += 4; } if (f & 4) p += 4;
+        for (let i = 0; i < n; i++) { if (f & 0x100) p += 4; let z = tf.size; if (f & 0x200) { z = d.getUint32(p); p += 4; } if (f & 0x400) p += 4; if (f & 0x800) p += 4; B.push([o, z]); o += z; } tf.off = o;
+      }
+    };
+    each(0, N, walk); if (traks !== 1) return null;
+    if (T.z && T.z.length && T.o) { let k = 0; for (let c = 0, r = 0; c < T.o.length && k < T.z.length; c++) { while (r + 1 < T.c.length && T.c[r + 1][0] <= c + 1) r++; let o = T.o[c]; for (let i = 0; i < T.c[r][1] && k < T.z.length; i++) { B.push([o, T.z[k]]); o += T.z[k++]; } } }
+    if (esds) { let p = esds[0] + 4; const len = () => { let v = 0, x; do { x = u[p++]; v = v << 7 | x & 127; } while (x & 128); return v; };
+      while (p < esds[1]) { const g = u[p++], l = len(); if (g === 3) p += 3; else if (g === 4) p += 13; else if (g === 5) { asc = u.subarray(p, p + l); break; } else p += l; } }
+    if (!asc || !B.length || B.some(x => x[0] + x[1] > N || x[1] > 8184)) return null;
+    let aot = asc[0] >> 3, fi = (asc[0] & 7) << 1 | asc[1] >> 7; const ch = asc[1] >> 3 & 15; if (aot === 5 || aot === 29) aot = 2; if (aot < 1 || aot > 4 || fi > 12) return null;
+    return { B, u, aot, fi, ch, rate: [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350][fi] };
+  }
+  async function decodeLong(ab, C) {
+    const m = m4aFrames(ab); if (!m) return null; const n = m.B.length, out = new Float32Array(Math.ceil(n * 1024 * SR / m.rate)), G = Math.ceil(600 * m.rate / 1024), PRE = 4;
+    for (let g = 0; g < n; g += G) {
+      const a = Math.max(0, g - PRE), b = Math.min(n, g + G); let z = 0; for (let i = a; i < b; i++) z += m.B[i][1] + 7;
+      const q = new Uint8Array(z); let p = 0;
+      for (let i = a; i < b; i++) { const [o, l] = m.B[i], L = l + 7; q[p] = 255; q[p + 1] = 0xF1; q[p + 2] = (m.aot - 1) << 6 | m.fi << 2 | m.ch >> 2; q[p + 3] = (m.ch & 3) << 6 | L >> 11; q[p + 4] = L >> 3 & 255; q[p + 5] = (L & 7) << 5 | 31; q[p + 6] = 0xFC; q.set(m.u.subarray(o, o + l), p + 7); p += L; }
+      const x = await new C(1, 1, SR).decodeAudioData(q.buffer), k = x.numberOfChannels, sk = Math.round((g - a) * 1024 * SR / m.rate), at = Math.round(g * 1024 * SR / m.rate), len = Math.min(x.length - sk, out.length - at);
+      for (let c = 0; c < k; c++) { const y = x.getChannelData(c); for (let i = 0; i < len; i++) out[at + i] += y[sk + i] / k; }
+    }
+    return out;
+  }
   async function decode(ab) {   // se decodifica ya a 16 kHz para gastar poca memoria en el móvil
     const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = new C(1, 1, SR);
+    if (ab.byteLength > 2e7) { try { const r = await decodeLong(ab, C); if (r) return r; } catch (e) { R.step('Lectura por partes: ' + (e && e.message || e)); } }
     let b; try { b = await ctx.decodeAudioData(ab); } catch (e) { throw new Error('No se pudo leer el audio de este archivo (formato no admitido o archivo dañado)'); }
     const n = b.length, out = new Float32Array(n), k = b.numberOfChannels;
     for (let c = 0; c < k; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) out[i] += d[i] / k; }
