@@ -153,6 +153,10 @@ Pasa a texto vídeos y audios. Se abre en ☰ Menú → Otras apps → «Transcr
 - Idea: leer los subtítulos que ya trae YouTube (NewPipe y yt-dlp los dan). Requiere programa y APK nuevos.
 
 ## Historial
+- **26.12.97 (24-12-2026): set de Ableton Move con la pieza común `SH.move`** (`sh-core.js`; petición del usuario).
+  - **Un solo set con una pista por banco** (hasta los 4 bancos), en vez de un archivo por banco con pistas de relleno.
+  - Pads al volumen de la app (antes, 12 dB por debajo). Fuera `MOVE_TPL`, `mvFix` y `mvJson`.
+  - Comprobado con el sistema oficial 2.1.6 del Move en marcha (validador de Move Manager y el audio que saca su motor); no en la máquina física.
 - **26.12.90 (23-12-2026): generador, con ideas de la guía de GEN-1 de Bruno** (solo ideas y patrones; nada de su código, que es GPL)
   - Breaks corregidos: Impeach, Funky Drummer, Ashley's Roachclip y Synthetic Substitution; Amen con sus dos bombos seguidos y sus cajas flojas.
   - En los breaks, «Variación» también los corta: cambia un tiempo por otro, lo pone al revés o mete un redoble de caja.
