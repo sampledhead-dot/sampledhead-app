@@ -12,7 +12,7 @@ self.onmessage = async e => {
   try {
     if (m.type !== 'run') return;
     if (!bp) {
-      // 26.12.104: primero WASM (unas diez veces más rápido que la CPU y va en todos los aparatos); luego la GPU y la CPU
+      // 26.12.105: primero WASM (unas diez veces más rápido que la CPU y va en todos los aparatos); luego la GPU y la CPU
       setWasmPaths(WASM_URL); let okB = false; for (const b of m.backend ? [m.backend, 'cpu'] : ['wasm', 'webgl', 'cpu']) { try { okB = await tf.setBackend(b); } catch (x) { okB = false; } if (okB) break; }
       await tf.ready();
       bp = new BasicPitch(tf.loadGraphModel(MODEL_URL));
