@@ -3786,7 +3786,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='27.01.6';
+const APP_VERSION='27.01.7';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
@@ -5812,6 +5812,7 @@ const pjId=b=>{if(!pjBufIds.has(b))pjBufIds.set(b,++pjN);return pjBufIds.get(b)}
 function pjSig(){return JSON.stringify([pads.map(p=>p.buf?[pjId(p.buf),packMeta(p)]:0),pjMeta()])}
 function pjCapture(){return {v:1,t:Date.now(),samp:pjSamp(),...pjMeta()}}
 async function pjApply(d){
+  if(d&&d.sampRef&&!d.samp){try{d.samp=await tx('readonly',s=>s.get(d.sampRef))}catch{}}   // 27.01.7: el audio del autoguardado va en su propio registro
   const mk=(au,sr)=>{const b=ctx.createBuffer(au.length,au[0].length,sr);au.forEach((x,c)=>b.copyToChannel(x,c));return b};
   if(d.samp){
     const bufs=d.samp.sources.map(s=>mk(s.audio,s.sr));
@@ -5839,7 +5840,7 @@ async function pjApply(d){
 }
 async function pjList(pick){
   try{
-    const keys=(await tx('readonly',s=>s.getAllKeys())).map(String).filter(k=>k.startsWith(PJ)&&k!==PJAUTO);
+    const keys=(await tx('readonly',s=>s.getAllKeys())).map(String).filter(k=>k.startsWith(PJ)&&!k.startsWith(PJAUTO));
     $('#pjlist').replaceChildren(...keys.map(k=>new Option(k.slice(PJ.length),k.slice(PJ.length))));
     if(pick)$('#pjlist').value=pick;
   }catch{}
@@ -5858,7 +5859,19 @@ function pjTick(force){
   if(!pj.ready||!pjAutoOn())return;
   if(lp.st==='rec1'||lp.st==='armed')return;
   const s=pjSig();if(s===pj.sig&&!force)return;
-  pj.sig=s;pjSave(PJAUTO,true);
+  pj.sig=s;pjAutoSave();
+}
+/* 27.01.7: el autoguardado (cada 6 s si algo cambió) copiaba y guardaba TODO el audio de los pads aunque solo cambiara el pad elegido o
+   un golpe del looper: en el Redmi bloqueaba la pantalla ~300 ms cada 6 s. Ahora el audio va en su propio registro y solo se guarda
+   cuando cambian los sonidos o sus ajustes; lo demás (looper, mezclador, pad elegido…) es un registro pequeño. */
+const pjASig=()=>JSON.stringify(pads.map(p=>p.buf?[pjId(p.buf),packMeta(p)]:0));
+async function pjAutoSave(){
+  if(pj.busy)return;pj.busy=true;
+  try{
+    const a=pjASig();
+    if(a!==pj.asig){await tx('readwrite',st=>st.put(pjSamp(),PJAUTO+'#samp'));pj.asig=a}
+    await tx('readwrite',st=>st.put({v:1,t:Date.now(),sampRef:PJAUTO+'#samp',...pjMeta()},PJAUTO));
+  }catch{}finally{pj.busy=false}
 }
 function projOpen(on){
   const s=$('#projsheet');if(!s)return;s.hidden=!on;$('#veil').hidden=!on;
@@ -7824,7 +7837,7 @@ function pjStartCss(){
 async function pjStart(){
   let auto=null,names=[];
   try{if(pjAutoOn()){auto=await tx('readonly',s=>s.get(PJAUTO));if(auto&&auto.v!==1)auto=null}}catch{}
-  try{names=(await tx('readonly',s=>s.getAllKeys())).map(String).filter(k=>k.startsWith(PJ)&&k!==PJAUTO).map(k=>k.slice(PJ.length)).sort()}catch{}
+  try{names=(await tx('readonly',s=>s.getAllKeys())).map(String).filter(k=>k.startsWith(PJ)&&!k.startsWith(PJAUTO)).map(k=>k.slice(PJ.length)).sort()}catch{}
   if(!auto&&!names.length)return;   // primera vez: se entra directo
   pjStartCss();
   return new Promise(res=>{
