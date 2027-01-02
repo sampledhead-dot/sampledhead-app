@@ -153,6 +153,7 @@ Pasa a texto vídeos y audios. Se abre en ☰ Menú → Otras apps → «Transcr
 - Idea: leer los subtítulos que ya trae YouTube (NewPipe y yt-dlp los dan). Requiere programa y APK nuevos.
 
 ## Historial
+- **27.01.6** (02-01-2027): **sonido nativo en la app de Android** (`SHNat`, motor `SHPads` del programa 27.01.6). Un pad (también desde el looper) va por la salida nativa cuando su camino no necesita nada en directo: sin filtro, EQ, envíos ni resample en el pad, y en el máster sin efectos táctiles, filtro, EQ con bandas, compresor, vinilo ni grabación de la sesión. Si no, por la web como siempre. Bucles incluidos. La ganancia sigue los faders (pista y máster); el limitador final no se aplica en ese camino. Ajuste en el menú: «Sonido de la app de Android» (automático / solo web).
 - **26.12.97 (24-12-2026): set de Ableton Move con la pieza común `SH.move`** (`sh-core.js`; petición del usuario).
   - **Un solo set con una pista por banco** (hasta los 4 bancos), en vez de un archivo por banco con pistas de relleno.
   - Pads al volumen de la app (antes, 12 dB por debajo). Fuera `MOVE_TPL`, `mvFix` y `mvJson`.

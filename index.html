@@ -667,6 +667,122 @@ canvas.eqg{display:block;width:100%;height:210px;border-radius:8px;background:#1
     // lo que Chrome alarga cada vuelta de un eco con realimentación (un bloque): hay que restárselo al retardo para que las repeticiones caigan a tempo
     lag: c => ((c && c.renderQuantumSize) || 128) / c.sampleRate, reset: () => keep({ lv: base }), get cuts() { return n; }, get level() { return lv; } };
 })(window);
+/* sh-pads.js — SHNat: sonido nativo de baja latencia en la app de Android para todas las apps de Sampled Head (v1.0.0, 02-01-2027).
+ * Se edita SOLO en SH-apps/sh-core; `node sh-core/sync.js` lo mete en el index.html de cada app, dentro del bloque «sh-audio».
+ * En el Redmi del usuario el audio web del WebView se corta con cualquier ajuste (15–24 cortes por minuto); la salida nativa «SHPads»
+ * del programa de Android (27.01.4 o posterior; PadEngine.java) no se corta. Pop!Pads la usa desde la 27.01.4 con su propio código;
+ * este módulo es lo mismo para las demás apps:
+ *   SHNat.setup({ctx, id, live})  → abre la salida nativa en segundo plano (solo en la app de Android). live() = muestras que conviene
+ *                                    tener ya pasadas (se pasan en ratos libres y se sueltan las que ya no estén).
+ *   SHNat.on                       → true si suena por ahí.
+ *   SHNat.play(buf, cuando, {gain, rate, start, len, pan|gl/gr, loop, attack, mono})
+ *                                  → número de voz, o 0 si no se puede (la app suena entonces por la web, como siempre).
+ *                                    «cuando» es la hora del AudioContext (0 = ahora): se convierte para que se oiga a la misma hora.
+ *   SHNat.stop(voz, cuando)        → la para con un fundido de 25 ms.
+ *   SHNat.line()                   → línea para el informe.  SHNat.row() → ajuste «Sonido de la app de Android» para ⚙️.
+ * Diseño del motor: Arc (github.com/n-drobyshevski/Arc, licencia MIT). Cada app decide qué voces van por aquí: las que no pasan por
+ * efectos en directo (filtros que se mueven, ecos, reverb…), porque esos siguen en la web. */
+(function (G) {
+  'use strict';
+  if (G.SHNat) return;
+  const N = (() => { try { return G.SHPads && typeof G.SHPads.open === 'function' ? G.SHPads : null; } catch (e) { return null; } })();
+  let ctx = null, on = false, off = 0, lat = 0, info = null, last = 0, infoT = 0, tried = false, KEY = 'sh.nat', mode = 'auto', why = '', live = null, sw = 0;
+  const SL = new Map(), Q = []; let slotN = 1, busy = false;
+  const idle = G.requestIdleCallback ? f => G.requestIdleCallback(f, { timeout: 150 }) : f => setTimeout(f, 16);
+  const step = m => { try { console.info('[paso] ' + m); } catch (e) {} };
+  function webLat() {
+    try { const o = ctx.getOutputTimestamp && ctx.getOutputTimestamp(); if (o && o.contextTime > 0) { const d = ctx.currentTime - o.contextTime; if (d >= 0 && d < .6) return d + (ctx.baseLatency || 0); } } catch (e) {}
+    return Math.min(.3, (ctx.outputLatency || 0) + (ctx.baseLatency || 0));
+  }
+  function setup(o) {
+    o = o || {}; if (o.id) KEY = 'sh.nat.' + o.id; ctx = o.ctx || ctx; live = o.live || live;
+    try { mode = localStorage.getItem(KEY) || 'auto'; } catch (e) {}
+    if (!N) { why = 'no (web o programa de Android anterior a 27.01.4)'; return; }
+    if (mode === 'web') { why = 'apagado en ajustes'; return; }
+    if (!ctx || tried) return; tried = true;
+    try { N.open(); } catch (e) { why = 'error al abrir'; return; }
+    const t0 = performance.now();
+    const poll = () => {
+      let j; try { j = JSON.parse(N.info() || '{}'); } catch (e) { j = {}; }
+      const el = performance.now() - t0;
+      if (!j.rate) { if (el < 6000) return setTimeout(poll, 120); why = 'no se pudo abrir (' + (j.tries || 'sin salida') + ')'; step('Audio nativo: ' + why); return; }
+      if (!j.fast && !(j.lat > 0) && el < 7000) return setTimeout(poll, 150);   // salida normal: esperar a saber su retraso
+      const wl = webLat(), ok = j.fast || (j.lat > 0 && j.lat <= Math.max(.12, wl + .03));
+      if (!ok) { try { N.close(); } catch (e) {} why = 'salida normal con ' + Math.round(j.lat * 1000) + ' ms (la web da ' + Math.round(wl * 1000) + ')'; step('Audio nativo: ' + why + '; sigo con la web'); return; }
+      on = true; info = j; if (j.lat > 0) lat = j.lat; sync(true);
+      step('Audio nativo: ' + (j.fast ? 'salida rápida' : 'salida normal') + ', ' + j.rate + ' Hz, ráfaga ' + j.burst + ', margen ' + j.buffer + ' frames' + (j.lat > 0 ? ', ' + Math.round(j.lat * 1000) + ' ms' : '') + ' (' + j.tries + ')');
+      sw = setInterval(sweep, 1500); sweep();
+      document.addEventListener('visibilitychange', () => { if (!on) return; try { if (document.hidden) N.pause(); else { N.resume(); sync(true); } } catch (e) {} });
+      if (typeof o.onReady === 'function') try { o.onReady(j); } catch (e) { console.warn(e); }
+    };
+    setTimeout(poll, 120);
+  }
+  function sync(force) {
+    if (!on) return; const o = N.clock() - performance.now() / 1000;
+    if (force || Math.abs(o - off) > .03) off = o; else off += (o - off) * .1;
+    const n = performance.now();
+    if (force || n - infoT > 500) { infoT = n; try { info = JSON.parse(N.info()); if (info.lat > 0) lat = info.lat; if (info.dead) { on = false; step('Audio nativo parado: vuelvo al audio web'); } } catch (e) {} }
+  }
+  function now() { const p = performance.now(); if (p - last > 20) { last = p; sync(); } return p / 1000 + off; }
+  /* hora del AudioContext → hora del reloj nativo, para que se oiga a la vez que se oiría por la web */
+  function fromCtx(a) {
+    if (!(a > 0) || !ctx) return 0;
+    let wall = null;
+    try { const o = ctx.getOutputTimestamp && ctx.getOutputTimestamp(); if (o && o.performanceTime > 0 && o.contextTime > 0) wall = o.performanceTime / 1000 + (a - o.contextTime); } catch (e) {}
+    if (wall == null) wall = performance.now() / 1000 + (a - ctx.currentTime) + webLat();
+    const n = now(), t = wall + off - lat;
+    return t <= n ? 0 : t;
+  }
+  function slot(b) { if (!b) return -1; const e = SL.get(b); if (e) return e.ok ? e.s : -1; queue(b); return -1; }
+  function queue(b) { if (!on || !b || SL.has(b)) return; const e = { s: slotN++, ok: false }; SL.set(b, e); Q.push({ b, e, ch: 0, off: 0, go: false }); pump(); }
+  function pump() { if (busy || !Q.length) return; busy = true; idle(work); }
+  function b64(f) { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let s = ''; for (let k = 0; k < u.length; k += 0x8000) s += String.fromCharCode.apply(null, u.subarray(k, k + 0x8000)); return btoa(s); }
+  function work() {
+    const t0 = performance.now();
+    try {
+      while (Q.length && performance.now() - t0 < 6) {
+        const j = Q[0], b = j.b, nc = Math.min(2, b.numberOfChannels);
+        if (SL.get(b) !== j.e) { Q.shift(); continue; }
+        if (!j.go) { N.begin(j.e.s, nc, b.length, b.sampleRate); j.go = true; }
+        const L = 16384, d = b.getChannelData(j.ch); N.chunk(j.e.s, j.ch, j.off, b64(d.subarray(j.off, j.off + L))); j.off += L;
+        if (j.off >= b.length) { j.ch++; j.off = 0; }
+        if (j.ch >= nc) { Q.shift(); j.e.ok = N.done(j.e.s); }
+      }
+    } catch (e) { console.warn('[nativo] muestra: ' + e); Q.shift(); }
+    busy = false; if (Q.length) pump();
+  }
+  function sweep() {
+    if (!on || !live) return; let L; try { L = new Set([...live()].filter(Boolean)); } catch (e) { return; }
+    for (const [b, e] of SL) if (!L.has(b)) { if (e.ok) try { N.drop(e.s); } catch (x) {} SL.delete(b); }
+    for (const b of L) if (!SL.has(b)) queue(b);
+  }
+  /* o: gain, rate (1), start (s), len (s; por defecto hasta el final), pan (-1…1, como un StereoPanner) o gl/gr, loop, attack (s), mono (grupo) */
+  function play(b, when, o) {
+    if (!on || !b) return 0; o = o || {}; const s = slot(b); if (s < 0) return 0;
+    const rate = o.rate > 0 ? o.rate : 1, start = Math.max(0, o.start || 0), len = o.len > 0 ? o.len : Math.max(.005, (b.duration - start) / rate);
+    let gl = o.gl, gr = o.gr; if (gl == null) { if (o.pan != null) { const x = (Math.max(-1, Math.min(1, o.pan)) + 1) * Math.PI / 4; gl = Math.cos(x); gr = Math.sin(x); if (b.numberOfChannels > 1) { gl = gr = 1; } } else gl = gr = 1; }
+    const g = o.gain == null ? 1 : o.gain; if (!(g > 0)) return -1;   // -1: no hace falta sonar (volumen a 0)
+    const w = when > 0 ? fromCtx(when) : 0;
+    try {
+      if (N.play2) return N.play2(s, w, g, rate, start, o.loop ? 1e5 : len, o.mono | 0, gl, gr, !!o.loop, o.attack || 0) || 0;
+      if (o.loop || gl !== gr || o.attack) return 0;   // programa 27.01.4/5: sin bucle, panorama ni ataque
+      return N.play(s, w, g * gl, rate, start, len, o.mono | 0) || 0;
+    } catch (e) { return 0; }
+  }
+  function stop(id, when) { if (on && id > 0) try { N.stop(id, when > 0 ? fromCtx(when) : 0); } catch (e) {} }
+  function stopAll() { if (on) try { N.stopAll(); } catch (e) {} }
+  function line() { try { return on ? 'Audio nativo: ' + N.info() : 'Audio nativo: ' + (why || 'sin usar'); } catch (e) { return 'Audio nativo: ?'; } }
+  function row() {
+    if (!N) return null;
+    const d = document.createElement('label'); d.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;min-height:44px';
+    d.innerHTML = '<span>🔊 Sonido de la app de Android</span>';
+    const s = document.createElement('select'); s.style.cssText = 'min-height:40px;font-size:15px';
+    s.innerHTML = '<option value="auto">Automático (nativo si va mejor)</option><option value="web">Solo el audio web</option>'; s.value = mode;
+    s.onchange = () => { try { localStorage.setItem(KEY, s.value); } catch (e) {} mode = s.value; if (mode === 'web') { stopAll(); on = false; } else if (!on) { tried = false; setup({}); } };
+    d.appendChild(s); return d;
+  }
+  G.SHNat = { version: '1.0.0', setup, play, stop, stopAll, now, fromCtx, line, row, get on() { return on; }, get lat() { return lat; }, webLat: () => ctx ? webLat() : 0, get native() { return !!N; } };
+})(window);
 </script>
 <!-- /sh-audio -->
 <script src="basshead/basshead.js"></script>
@@ -1795,6 +1911,7 @@ window.shAsk=window.shAsk||function(msg,def){return new Promise(res=>{
   <div class="note" id="pwainfo"></div>
   <b>Ajustes</b>
   <label class="chk"><input id="snap" type="checkbox" checked> Ajustar al cruce por cero al marcar</label>
+  <div id="natrow"></div>
   <div class="kit langs"><span>Idioma</span><button id="langes" aria-label="Español" aria-pressed="true"><svg viewBox="0 0 60 40" width="30" height="20"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg></button><button id="langen" aria-label="English" aria-pressed="false"><svg viewBox="0 0 60 30" width="40" height="20"><clipPath id="fs"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="ft"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><g clip-path="url(#fs)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#ft)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg></button></div>
   <button id="menuclose">Cerrar</button>
 </div>
@@ -1938,6 +2055,7 @@ const mixLim=ctx.createDynamicsCompressor?ctx.createDynamicsCompressor():ctx.cre
 const mixComp=ctx.createDynamicsCompressor?ctx.createDynamicsCompressor():ctx.createGain(),mixMk=ctx.createGain(),mixMaster=ctx.createGain();
 {let prev=fxEnd;for(const n of mixEq){prev.connect(n);prev=n}prev.connect(mixComp);mixComp.connect(mixMk);mixMk.connect(mixMaster);mixMaster.connect(mixLim);mixLim.connect(ctx.destination)}
 function EQ_FREQS(){return [80,160,320,640,1250,2500,5000,10000]}
+setTimeout(()=>{SHNat.setup({ctx,id:'sampledhead-app',live:()=>pads.map(p=>p.buf?p.cache:null)});const r=SHNat.row(),h=$('#natrow');if(r&&h)h.appendChild(r)},0);
 const fxIn=Array.from({length:5},()=>ctx.createGain()),fxOut=Array.from({length:5},()=>ctx.createGain()),
       fxDry=Array.from({length:5},()=>ctx.createGain()),fxW=Array.from({length:5},()=>ctx.createGain());
 for(let i=0;i<5;i++){
@@ -2318,12 +2436,37 @@ function play(i,when){
   const at=when||0;                                   // 0 = ahora; si no, instante del reloj de audio
   if(p.grp)pads.forEach((q,j)=>{if(j!==i&&q.grp===p.grp)stop(j,true,at)});   // grupo: corta solo a los de su mismo grupo
   stop(i,false,at);
+  if(natPadPlay(i,p,at))return;
   const s=ctx.createBufferSource(),g=ctx.createGain();
   s.buffer=region(p);s.loop=p.loop;s.playbackRate.value=playRate(p);g.gain.value=p.vol*LPV*normG(p);
   p.flt=chain(ctx,s,p,g,grpBus[p.grp]||sampBus,true);if(p.rv>0){const q=ctx.createGain();q.gain.value=p.rv;g.connect(q);q.connect(revIn)}if(p.dl>0){const q=ctx.createGain();q.gain.value=p.dl;g.connect(q);q.connect(dlyIn)}if(rsMode&&rsSel.has(i))g.connect(rsBus);s.start(at);p.src=s;p.gn=g;p.lt=at||ctx.currentTime;
   s.onended=()=>{if(p.src===s){p.src=null;p.flt=null;padEl(i).classList.remove('on')}};
   const dt=at-ctx.currentTime;
   if(dt>.01)setTimeout(()=>{if(p.src===s)padEl(i).classList.add('on')},dt*1000);else padEl(i).classList.add('on');
+}
+/* 27.01.6 — sonido nativo de la app de Android (SHNat, sh-core/sh-pads.js). En el Redmi del usuario el audio web del WebView se corta
+   con cualquier ajuste; la salida nativa no. Un pad va por ahí cuando nada de su camino hace falta en directo: sin filtro, EQ, envíos
+   ni resample en el pad, y en el máster sin efectos táctiles, filtro, EQ, compresor, vinilo ni grabación de la sesión. Si no, por la web. */
+const off0=x=>!(x>1e-4);
+function natDryBus(k){
+  if(!SHNat.on)return false;
+  if(fx.st.some(o=>o.down||o.hold)||(MX.eqOn&&MX.eq&&MX.eq.some(v=>Math.abs(v)>.01))||MX.compOn||document.querySelector('#sess.live'))return false;
+  for(let j=0;j<5;j++)if(!off0(fxW[j].gain.value))return false;
+  if(!off0(fxRevSend.gain.value)||!off0(fxDlySend.gain.value)||!off0(fxRevSendT.gain.value)||!off0(fxDlySendT.gain.value))return false;
+  if(fxLP.frequency.value<19990||fxHP.frequency.value>21)return false;
+  return off0(chVin[k].gain.value);
+}
+function natPadPlay(i,p,at){
+  if(!SHNat.on||p.cut<19900||(p.eq&&p.eq.some(v=>v))||p.rv>0||p.dl>0||(rsMode&&rsSel.has(i)))return false;
+  const bus=grpBus[p.grp]||sampBus,k=p.grp===1?4:p.grp===2?5:0;if(!natDryBus(k))return false;
+  const b=region(p);
+  const g=p.vol*LPV*normG(p)*bus.gain.value*chOut[k].gain.value*chDry[k].gain.value*master.gain.value*fxMix.gain.value*fxEnd.gain.value*mixMk.gain.value*mixMaster.gain.value;
+  const id=SHNat.play(b,at,{gain:g,rate:playRate(p),loop:!!p.loop});if(!id)return false;
+  const v={nat:id,stop(t){SHNat.stop(id,t)}};p.src=v;p.gn=null;p.flt=null;p.lt=at||ctx.currentTime;
+  const dur=b.duration/playRate(p),dt=Math.max(0,(at||ctx.currentTime)-ctx.currentTime);
+  if(!p.loop)setTimeout(()=>{if(p.src===v){p.src=null;padEl(i).classList.remove('on')}},(dt+dur)*1000+30);
+  if(dt>.01)setTimeout(()=>{if(p.src===v)padEl(i).classList.add('on')},dt*1000);else padEl(i).classList.add('on');
+  return true;
 }
 /* prepara en segundo plano la región de cada pad (recorte, tono y lo-fi), para que el primer toque no tenga que calcularla */
 let warmT=0;
@@ -3643,7 +3786,7 @@ async function askPersist(){   // pide al navegador que no borre los kits si fal
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persist()}}catch{}
   return persisted;
 }
-const APP_VERSION='27.01.5';
+const APP_VERSION='27.01.6';
 {const sv=$('#spv');if(sv)sv.textContent=APP_VERSION;const gv=$('#gver');if(gv)gv.textContent=APP_VERSION}
 async function pwaInfo(){
   const el=$('#pwainfo');if(!el)return;
